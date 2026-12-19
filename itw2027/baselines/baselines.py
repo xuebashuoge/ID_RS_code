@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Baseline tag codes for the BFC revision (reviewer 4, comment on Fig. 3).
+
+Schemes, all using an nt-bit private-coin tag A(i) = (seed, hash_seed(i)):
+
+  rs1    single-layer RS tagging (the paper): r = nt/2, T = 2^r.
+  rs2    two-layer (concatenated) RS tagging, Derebeyoglu-Deppe-Ferrara
+         (Entropy 2020) and Ferrara et al. (EW 2022): the message is encoded
+         by an outer (n2, K2) RS code over GF(2^{r2}); one outer symbol is
+         split into k1 symbols of GF(2^{r1}) and encoded by an inner (n1, k1)
+         RS code. The tag is (u2, u1, c) with t2 + t1 + r1 = nt bits.
+         Parameters are chosen per (task, nt) to minimise the worst-case bound
+         (the most favourable choice for the baseline), with a genuine inner
+         layer k1 >= 2 and r2 = k1 r1 <= 62 (uint64 arithmetic).
+  prime  random-prime (Rabin/Yao) fingerprinting, the classical private-coin
+         equality test (Yao 1979; Kushilevitz-Nisan 1997): a uniformly random
+         prime p from the window [2^{b-1}, 2^{b-1} + 2^s) and the residue
+         int(i) mod p, with s + b = nt bits.
+
+Worst-case FP bounds (union over the S positives):
+  rs1    S (K-1) / T
+  rs2    S [e2 + (1 - e2) e1],  e2 = (K2-1)/n2, e1 = (k1-1)/n1
+  prime  S k / pi(W), k = largest number of window primes whose product is
+         below 2^m (at most k window primes divide a nonzero |g| < 2^m).
+
+For identification the bounds of rs1 and prime are attained by explicit
+negatives (adversarial = bound); for rs2 an outer difference polynomial with
+K2-1 roots gives the lower bound e2.
+
+Actions: design (writes params.json), noiseless/noisy (manifests),
+summarize, plot. Run with the torch28 conda environment.
+"""
+import argparse
+import json
+import math
+from pathlib import Path
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+PARAMS = HERE / 'params.json'
+
+FAMILIES = {
+    'id': dict(m=100_000, S=1),
+    'rank': dict(m=150, S=2001, rank_threshold=2000),
+    'exact': dict(m=100, S=4950),
+}
+NOISELESS_NT = tuple(range(28, 47, 2))
+NOISY_NT = 60
+SCHEMES = ('rs1', 'rs2', 'prime')
+NOISY_SNR_DB = tuple(round(-5.0 + i / 10, 1) for i in range(9))
+# Same message and noise streams as the paper's BFC campaigns (rank: the
+# m=150 task-error campaign; id/exact: the 100k-frame campaign).
+NOISY_SEEDS = {
+    'id': dict(source_seed=20261006, noise_seed=20261008),
+    'exact': dict(source_seed=20261006, noise_seed=20261008),
+    'rank': dict(source_seed=20261001, noise_seed=20261003),
+}
+
+
+def save_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2) + '\n')
+
+
+# ---------------------------------------------------------------- primes
+def window_primes(lo, length, keep=6000, segment=1 << 24):
+    """Count primes in [lo, lo+length) and return the `keep` smallest."""
+    hi = lo + length
+    root = math.isqrt(hi) + 1
+    small = np.ones(root + 1, dtype=bool)
+    small[:2] = False
+    for p in range(2, math.isqrt(root) + 1):
+        if small[p]:
+            small[p * p::p] = False
+    base = np.flatnonzero(small)
+    count, first = 0, []
+    for start in range(lo, hi, segment):
+        stop = min(start + segment, hi)
+        sieve = np.ones(stop - start, dtype=bool)
+        for p in base:
+            if p * p >= stop:
+                break
+            offset = (-start) % p
+            if start + offset == p:  # never strike the prime itself
+                offset += p
+            sieve[offset::p] = False
+        if start < 2:
+            sieve[:2 - start] = False
+        found = np.flatnonzero(sieve)
+        count += found.size
+        if len(first) < keep:
+            first.extend((found[:keep - len(first)] + start).tolist())
+    return count, first
+
+
+def prime_params(m, S, nt):
+    b = nt // 2 + 1
+    s = nt - b
+    assert 1 <= s <= b - 1 and b <= 31, (nt, b, s)
+    lo = 1 << (b - 1)
+    count, first = window_primes(lo, 1 << s, keep=m // (b - 1) + 2)
+    logs = np.cumsum(np.log2(np.array(first, dtype=float)))
+    k = int(np.searchsorted(logs, m, side='left'))          # product < 2^m
+    k_adv = int(np.searchsorted(logs, m - 1, side='right'))  # product <= 2^(m-1)
+    return dict(scheme='prime', nt=nt, b=b, s=s, window_lo=lo,
+                window_length=1 << s, num_primes=count, k_max=k,
+                bound=min(1.0, S * k / count),
+                adversarial_id=k_adv / count if S == 1 else None,
+                avg_estimate=S / 2 ** (b - 0.5))
+
+
+def rs1_params(m, S, nt):
+    r = nt // 2
+    K, T = math.ceil(m / r), 2 ** r
+    assert K <= T
+    return dict(scheme='rs1', nt=nt, r=r, T=T, K=K, pad=r * K - m,
+                poly=irreducible_poly(r),
+                evaluation_points='u-1 as a polynomial-basis field element (T=q: whole field)',
+                bound=min(1.0, S * (K - 1) / T),
+                adversarial_id=(K - 1) / T if S == 1 else None,
+                avg_estimate=S / 2 ** r)
+
+
+def _pmod(a, f):
+    df = f.bit_length() - 1
+    while a and a.bit_length() - 1 >= df:
+        a ^= f << (a.bit_length() - 1 - df)
+    return a
+
+
+def _pmulmod(a, b, f):
+    out = 0
+    while b:
+        if b & 1:
+            out ^= a
+        b >>= 1
+        a = _pmod(a << 1, f)
+    return _pmod(out, f)
+
+
+def _pgcd(a, b):
+    while b:
+        a, b = b, _pmod(a, b)
+    return a
+
+
+def is_irreducible(f):
+    """Rabin's test over GF(2); f is an int whose bits are coefficients."""
+    n = f.bit_length() - 1
+    def frob(k):  # x^(2^k) mod f
+        y = 2
+        for _ in range(k):
+            y = _pmulmod(y, y, f)
+        return y
+    if frob(n) != _pmod(2, f):
+        return False
+    for q in {q for q in range(2, n + 1) if n % q == 0 and all(q % d for d in range(2, q))}:
+        if _pgcd(f, frob(n // q) ^ 2) != 1:
+            return False
+    return True
+
+
+def irreducible_poly(n):
+    """Lowest-weight irreducible polynomial of degree n, as exponents."""
+    for k in range(1, n):
+        if is_irreducible((1 << n) | (1 << k) | 1):
+            return [n, k, 0]
+    for a in range(3, n):
+        for b in range(2, a):
+            for c in range(1, b):
+                if is_irreducible((1 << n) | (1 << a) | (1 << b) | (1 << c) | 1):
+                    return [n, a, b, c, 0]
+    raise ValueError(n)
+
+
+def rs2_params(m, S, nt, max_r2=62):
+    best = None
+    for r1 in range(1, nt):
+        for t1 in range(1, min(r1, nt - r1 - 1) + 1):
+            t2 = nt - r1 - t1
+            for k1 in range(2, min(2 ** t1, max_r2 // r1) + 1):
+                r2 = k1 * r1
+                K2 = math.ceil(m / r2)
+                if not 1 <= t2 <= r2 or K2 > 2 ** t2:
+                    continue
+                e2, e1 = (K2 - 1) / 2 ** t2, (k1 - 1) / 2 ** t1
+                raw = S * (e2 + (1 - e2) * e1)
+                avg = S * (2.0 ** -r1 + 2.0 ** -r2)
+                # Unclipped bound: the best worst-case guarantee even when it
+                # exceeds one, so degenerate inner codes are never selected.
+                key = (raw, avg, -r1)
+                bound = min(1.0, raw)
+                if best is None or key < best[0]:
+                    best = (key, dict(scheme='rs2', nt=nt, r1=r1, t1=t1, k1=k1,
+                                      r2=r2, t2=t2, K2=K2, n1=2 ** t1, n2=2 ** t2,
+                                      pad=r2 * K2 - m, bound=bound,
+                                      adversarial_id_lower=e2 if S == 1 else None,
+                                      avg_estimate=avg))
+    if best is None:
+        raise ValueError(f'No feasible two-layer RS code for m={m}, nt={nt}')
+    p = best[1]
+    p.update(raw_bound=best[0][0], poly1=irreducible_poly(p['r1']),
+             poly2=irreducible_poly(p['r2']),
+             evaluation_points='u-1 as a polynomial-basis field element')
+    return p
+
+
+def design(_args):
+    params = {}
+    for family, f in FAMILIES.items():
+        for nt in NOISELESS_NT + (NOISY_NT,):
+            for p in (rs1_params(f['m'], f['S'], nt), rs2_params(f['m'], f['S'], nt),
+                      prime_params(f['m'], f['S'], nt)):
+                params[f"{family}_{p['scheme']}_{nt}"] = dict(p, family=family, **f)
+                print(f"{family:5s} nt={nt} {p['scheme']:5s} bound={p['bound']:.3g} "
+                      + ' '.join(f'{k}={p[k]}' for k in
+                                 ('r', 'r1', 't1', 'k1', 'r2', 't2', 'K2', 'b', 's', 'num_primes', 'k_max')
+                                 if k in p))
+    save_json(PARAMS, params)
+    print(f'Wrote {PARAMS}')
+
+
+# ------------------------------------------------------------- manifests
+def _fresh(out):
+    if (out / 'tasks.json').exists():
+        raise ValueError(f'{out} already has a manifest; use a fresh directory')
+
+
+def noiseless(args):
+    """Noiseless FP on the paper's sampled negatives (seed group 2)."""
+    out = args.out.resolve()
+    _fresh(out)
+    messages = dict(id=args.id_messages, rank=args.messages, exact=args.messages)
+    shard = dict(id=args.id_shard, rank=args.shard, exact=args.shard)
+    positions = dict(id=args.id_positions, rank=args.positions, exact=args.positions)
+    tasks = []
+    for family in FAMILIES:
+        for scheme in args.schemes:
+            for nt in NOISELESS_NT:
+                for first in range(1, messages[family] + 1, shard[family]):
+                    count = min(shard[family], messages[family] - first + 1)
+                    tasks.append(dict(kind='noiseless', family=family, scheme=scheme,
+                        nt=nt, seed_group=2, first_message=first, messages=count,
+                        positions=positions[family], position_seed=20261219,
+                        runtime_limit=args.runtime_limit,
+                        output=f'noiseless/{family}_{scheme}_{nt}_{first:05d}.mat',
+                        **{k: v for k, v in FAMILIES[family].items() if k != 'S'}))
+    # Heaviest work first so the array tail is short.
+    tasks.sort(key=lambda t: (t['family'] != 'id', t['scheme'], -t['nt'], t['first_message']))
+    save_json(out / 'tasks.json', tasks)
+    save_json(out / 'design.json', dict(stage='baseline_noiseless', schemes=args.schemes,
+        nt=list(NOISELESS_NT), messages=messages, positions=positions,
+        estimator=dict(rs1='Monte Carlo over shared uniform positions',
+                       rs2='Monte Carlo over shared uniform positions',
+                       prime='exact enumeration of every window prime'),
+        negatives='ft_sample seed 50000000+seed_group*1e6+family_id*1e5+message',
+        params=str(PARAMS)))
+    print(f'{out}: {len(tasks)} noiseless tasks')
+
+
+def noisy(args):
+    out = args.out.resolve()
+    _fresh(out)
+    tasks = []
+    for family in args.families:
+        shard = args.id_shard_frames if family == 'id' else args.shard_frames
+        for snr_index, snr in enumerate(NOISY_SNR_DB, 1):
+            for first in range(1, args.frames + 1, shard):
+                count = min(shard, args.frames - first + 1)
+                tasks.append(dict(kind='noisy', family=family, schemes=list(args.schemes),
+                    nt=NOISY_NT, G=360, ldpc_rate=1 / 3, frames_per_point=args.frames,
+                    frames=count, first_frame=first, snr_db=snr, snr_index=snr_index,
+                    position_seed=20261220, runtime_limit=args.runtime_limit,
+                    output=f'noisy/{family}_{snr:+06.2f}_{first:07d}.mat',
+                    **NOISY_SEEDS[family],
+                    **{k: v for k, v in FAMILIES[family].items() if k != 'S'}))
+    tasks.sort(key=lambda t: (t['first_frame'], t['family'], t['snr_db']))
+    save_json(out / 'tasks.json', tasks)
+    save_json(out / 'design.json', dict(stage='baseline_noisy', schemes=list(args.schemes),
+        families=list(args.families), snr_db=NOISY_SNR_DB, frames_per_point=args.frames,
+        nt=NOISY_NT, G=360, Nb=64800, ldpc_rate=1 / 3, snr_definition='Es/N0',
+        pairing=('Messages and noise vectors are the streams of the paper BFC '
+                 'campaigns; every scheme in a frame sees the same noise vector.'),
+        params=str(PARAMS)))
+    print(f'{out}: {len(tasks)} noisy tasks, {sum(t["frames"] for t in tasks):,} frames')
+
+
+# ------------------------------------------------------------- summaries
+def _load(path):
+    from scipy.io import loadmat
+    return loadmat(path, simplify_cells=True)['result']
+
+
+def summarize(args):
+    import csv
+    from scipy.stats import beta
+    out = args.out.resolve()
+    tasks = json.loads((out / 'tasks.json').read_text())
+    missing = [t['output'] for t in tasks if not (out / t['output']).exists()]
+    if missing and not args.partial:
+        raise ValueError(f'{len(missing)} results missing, e.g. {missing[:3]}')
+    rows = []
+    if tasks[0]['kind'] == 'noiseless':
+        groups = {}
+        for t in tasks:
+            if (out / t['output']).exists():
+                r = _load(out / t['output'])
+                if not r['complete']:
+                    continue
+                groups.setdefault((t['family'], t['scheme'], t['nt']), []).append(r)
+        params = json.loads(PARAMS.read_text())
+        for (family, scheme, nt), results in sorted(groups.items()):
+            hits = np.concatenate([np.atleast_1d(r['hits']) for r in results]).astype(float)
+            trials = np.concatenate([np.atleast_1d(r['trials']) for r in results]).astype(float)
+            fp = hits / trials
+            p = params[f'{family}_{scheme}_{nt}']
+            total_h, total_n = hits.sum(), trials.sum()
+            upper = beta.ppf(0.975, total_h + 1, total_n - total_h) if total_h < total_n else 1
+            rows.append(dict(family=family, scheme=scheme, nt=nt, messages=fp.size,
+                             mean_fp=fp.mean(), sample_max_fp=fp.max(), hits=int(total_h),
+                             trials=int(total_n), ci_upper=upper, bound=p['bound'],
+                             adversarial=p.get('adversarial_id') or p.get('adversarial_id_lower'),
+                             estimator=results[0]['estimator']))
+    else:
+        groups = {}
+        for t in tasks:
+            if (out / t['output']).exists():
+                r = _load(out / t['output'])
+                if r['complete']:
+                    for scheme, c in zip(np.atleast_1d(r['schemes']), np.atleast_1d(r['counts'])):
+                        g = groups.setdefault((t['family'], str(scheme), t['snr_db']),
+                                              dict(fp=0, fn=0, neg=0, pos=0, fer=0, frames=0, nfp=0))
+                        for k_out, k_in in (('fp', 'false_positives'), ('fn', 'false_negatives'),
+                                            ('neg', 'negative_trials'), ('pos', 'positive_trials'),
+                                            ('fer', 'payload_frame_errors'), ('frames', 'frames'),
+                                            ('nfp', 'noiseless_false_positives')):
+                            g[k_out] += int(c[k_in])
+        for (family, scheme, snr), g in sorted(groups.items()):
+            err = g['fp'] + g['fn']
+            n = g['neg'] + g['pos']
+            rows.append(dict(family=family, scheme=scheme, snr_db=snr, frames=g['frames'],
+                             balanced_error=err / n, FP=g['fp'] / g['neg'], FN=g['fn'] / g['pos'],
+                             FER=g['fer'] / g['frames'], noiseless_FP=g['nfp'] / g['neg'],
+                             errors=err, trials=n))
+    path = out / 'summary.csv'
+    with path.open('w', newline='') as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f'{path}: {len(rows)} rows ({len(missing)} result files missing)')
+
+
+def plot(args):
+    import csv
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    out = args.out.resolve()
+    rows = list(csv.DictReader((out / 'summary.csv').open()))
+    noiseless = 'nt' in rows[0]
+    style = dict(rs1=('C0', 'o', 'RS tagging (ours)'), rs2=('C3', 's', 'Two-layer RS [22],[23]'),
+                 prime=('C2', '^', 'Prime fingerprint [17],[18]'))
+    fig, axes = plt.subplots(3, 1, figsize=(3.5, 5.2), sharex=noiseless)
+    for ax, family in zip(axes, FAMILIES):
+        for scheme, (color, marker, label) in style.items():
+            rr = [r for r in rows if r['family'] == family and r['scheme'] == scheme]
+            if not rr:
+                continue
+            x = [float(r['nt'] if noiseless else r['snr_db']) for r in rr]
+            if noiseless:
+                ax.semilogy(x, [float(r['mean_fp']) for r in rr], color=color, marker=marker,
+                            ms=3, lw=1, label=label)
+                ax.semilogy(x, [float(r['bound']) for r in rr], color=color, ls=':', lw=1)
+            else:
+                ax.semilogy(x, [max(float(r['balanced_error']), 1e-9) for r in rr],
+                            color=color, marker=marker, ms=3, lw=1, label=label)
+        ax.set_title(family, fontsize=8)
+        ax.grid(alpha=.3, lw=.4)
+    axes[0].legend(fontsize=6)
+    axes[-1].set_xlabel('$n_t$' if noiseless else 'SNR (dB)')
+    fig.supylabel('FP probability (solid: mean, dotted: bound)' if noiseless else 'Task error')
+    fig.tight_layout()
+    for ext in ('pdf', 'png'):
+        fig.savefig(out / f'baselines.{ext}', dpi=300)
+    print(f'Wrote {out}/baselines.pdf')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest='action', required=True)
+    sub.add_parser('design').set_defaults(func=design)
+    p = sub.add_parser('noiseless')
+    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--schemes', nargs='+', default=list(SCHEMES))
+    p.add_argument('--messages', type=int, default=2000)
+    p.add_argument('--id-messages', type=int, default=200)
+    p.add_argument('--shard', type=int, default=250)
+    p.add_argument('--id-shard', type=int, default=10)
+    p.add_argument('--positions', type=int, default=1 << 16)
+    p.add_argument('--id-positions', type=int, default=1 << 12)
+    p.add_argument('--runtime-limit', type=int, default=3000)
+    p.set_defaults(func=noiseless)
+    p = sub.add_parser('noisy')
+    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--families', nargs='+', default=list(FAMILIES))
+    p.add_argument('--schemes', nargs='+', default=list(SCHEMES))
+    p.add_argument('--frames', type=int, default=100_000)
+    p.add_argument('--shard-frames', type=int, default=1000)
+    p.add_argument('--id-shard-frames', type=int, default=500)
+    p.add_argument('--runtime-limit', type=int, default=3000)
+    p.set_defaults(func=noisy)
+    for name, func in (('summarize', summarize), ('plot', plot)):
+        p = sub.add_parser(name)
+        p.add_argument('--out', type=Path, required=True)
+        p.add_argument('--partial', action='store_true')
+        p.set_defaults(func=func)
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == '__main__':
+    main()
