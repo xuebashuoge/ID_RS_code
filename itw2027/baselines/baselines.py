@@ -369,10 +369,10 @@ def pending(args):
             todo.append(i)
     ranges, start = [], None
     for a, b in zip([None] + todo, todo + [None]):
-        if b is not None and (a is None or b != a + 1):
-            start = b
         if a is not None and (b is None or b != a + 1):
             ranges.append(f'{start}' if start == a else f'{start}-{a}')
+        if b is not None and (a is None or b != a + 1):
+            start = b
     print(f'{len(todo)} of {len(tasks)} incomplete', file=__import__('sys').stderr)
     print(','.join(ranges))
 
