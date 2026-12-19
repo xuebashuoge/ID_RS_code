@@ -403,10 +403,11 @@ def plot(args):
                             color=color, marker=marker, ms=3, lw=1, label=label)
         ax.set_title(family, fontsize=8)
         ax.grid(alpha=.3, lw=.4)
-    axes[0].legend(fontsize=6)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc='upper center', ncol=2, fontsize=6, frameon=False)
     axes[-1].set_xlabel('$n_t$' if noiseless else 'SNR (dB)')
     fig.supylabel('FP probability (solid: mean, dotted: bound)' if noiseless else 'Task error')
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     for ext in ('pdf', 'png'):
         fig.savefig(out / f'baselines.{ext}', dpi=300)
     print(f'Wrote {out}/baselines.pdf')

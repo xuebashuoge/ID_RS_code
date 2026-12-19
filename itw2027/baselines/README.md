@@ -49,6 +49,35 @@ asymptotics. For medium weights (rank, exact) its S·e1 inner term dominates.
   The ID rows of the table are tight: explicit negatives attain the rs1 and
   prime bounds (`adversarial_id` in params.json).
 
+## Results (campaign `baselines_20261219`, complete)
+
+Copies of the figures and summaries are in `results/noiseless/` and `results/noisy/`
+(Spartan: `/data/gpfs/projects/punim2792/yangshuo/ID_RS_code_results/baselines_20261219/`).
+
+Noiseless (2000 messages per point, nt = 28..46):
+
+| nt = 46 | RS tagging (ours) | Two-layer RS | Prime fingerprint |
+|---|---|---|---|
+| ID mean FP / bound | 1.3e-7 / 5.2e-4 | 2.4e-4 / 9.8e-4 | 1.1e-7 / 1.7e-2 |
+| Rank mean FP / bound | 2.4e-4 / 1.4e-3 | 0.12 / 0.16 | 1.9e-4 / 4.6e-2 |
+| Exact mean FP / bound | 5.9e-4 / 2.4e-3 | 0.26 / 0.36 | 4.8e-4 / 7.6e-2 |
+
+- Two-layer RS has the smaller worst-case bound only for ID at short tags (nt <= 38).
+  Its mean FP is 100-1000x worse than ours everywhere, and for rank/exact it is near 1 until nt ~ 40.
+- Prime fingerprint has about 20% lower mean FP (one extra residue bit), but its worst-case
+  bound is 1 up to nt = 34 (38 for rank/exact) and 30-70x looser than ours at nt = 46.
+  The adversarial ID negatives meet the rs1 and prime bounds exactly.
+
+Noisy (nt = 60, DVB-S2 rate 1/3, 100k frames per point, 10k at SNR <= -4.8 dB):
+
+- All three share the waterfall. Two-layer RS then floors at its noiseless FP:
+  1.5e-5 (ID), 1.9e-3 (rank) and 4.7e-3 (exact) task error at -4.2 dB.
+- Ours and prime track each other for ID and exact. For rank, prime is about 2-3x lower in the
+  waterfall (e.g. 2.0e-4 vs 6.0e-4 at -4.4 dB). This is structural, not a bug: the rank region
+  `j XOR {0..2000}` is a near-contiguous block of integers, so its residues mod p form a
+  near-contiguous interval. A residue hit by low-order bit errors after a failed decode often
+  still lands inside it, which lowers FN. Our GF(2)-linear tag has no such tolerance.
+
 ## Runs (Spartan, from `~/Git/ID_RS_code`)
 
 ```sh
