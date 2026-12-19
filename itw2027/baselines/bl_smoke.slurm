@@ -3,7 +3,7 @@
 # to size the array shards. Submit from the repository root:
 #   sbatch itw2027/baselines/bl_smoke.slurm
 #SBATCH --job-name=bl_smoke
-#SBATCH --partition=sapphire,cascade
+#SBATCH --partition=sapphire
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=12G
 #SBATCH --time=00:45:00

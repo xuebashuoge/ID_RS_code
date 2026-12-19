@@ -266,10 +266,12 @@ def noisy(args):
     for family in args.families:
         shard = args.id_shard_frames if family == 'id' else args.shard_frames
         for snr_index, snr in enumerate(NOISY_SNR_DB, 1):
-            for first in range(1, args.frames + 1, shard):
-                count = min(shard, args.frames - first + 1)
+            # Plateau points (FER near one) are resolved by far fewer frames.
+            total = args.low_snr_frames if snr <= args.low_snr_max else args.frames
+            for first in range(1, total + 1, shard):
+                count = min(shard, total - first + 1)
                 tasks.append(dict(kind='noisy', family=family, schemes=list(args.schemes),
-                    nt=NOISY_NT, G=360, ldpc_rate=1 / 3, frames_per_point=args.frames,
+                    nt=NOISY_NT, G=360, ldpc_rate=1 / 3, frames_per_point=total,
                     frames=count, first_frame=first, snr_db=snr, snr_index=snr_index,
                     position_seed=20261220, runtime_limit=args.runtime_limit,
                     output=f'noisy/{family}_{snr:+06.2f}_{first:07d}.mat',
@@ -279,9 +281,11 @@ def noisy(args):
     save_json(out / 'tasks.json', tasks)
     save_json(out / 'design.json', dict(stage='baseline_noisy', schemes=list(args.schemes),
         families=list(args.families), snr_db=NOISY_SNR_DB, frames_per_point=args.frames,
+        low_snr=dict(max_snr_db=args.low_snr_max, frames_per_point=args.low_snr_frames),
         nt=NOISY_NT, G=360, Nb=64800, ldpc_rate=1 / 3, snr_definition='Es/N0',
-        pairing=('Messages and noise vectors are the streams of the paper BFC '
-                 'campaigns; every scheme in a frame sees the same noise vector.'),
+        pairing=('Messages are the streams of the paper BFC campaigns (id/exact '
+                 'also share its noise substreams); every scheme in a frame sees '
+                 'the same noise vector.'),
         params=str(PARAMS)))
     print(f'{out}: {len(tasks)} noisy tasks, {sum(t["frames"] for t in tasks):,} frames')
 
@@ -395,11 +399,11 @@ def main():
     p.add_argument('--out', type=Path, required=True)
     p.add_argument('--schemes', nargs='+', default=list(SCHEMES))
     p.add_argument('--messages', type=int, default=2000)
-    p.add_argument('--id-messages', type=int, default=200)
+    p.add_argument('--id-messages', type=int, default=2000)
     p.add_argument('--shard', type=int, default=250)
-    p.add_argument('--id-shard', type=int, default=10)
+    p.add_argument('--id-shard', type=int, default=100)
     p.add_argument('--positions', type=int, default=1 << 16)
-    p.add_argument('--id-positions', type=int, default=1 << 12)
+    p.add_argument('--id-positions', type=int, default=1 << 16)
     p.add_argument('--runtime-limit', type=int, default=3000)
     p.set_defaults(func=noiseless)
     p = sub.add_parser('noisy')
@@ -407,8 +411,10 @@ def main():
     p.add_argument('--families', nargs='+', default=list(FAMILIES))
     p.add_argument('--schemes', nargs='+', default=list(SCHEMES))
     p.add_argument('--frames', type=int, default=100_000)
-    p.add_argument('--shard-frames', type=int, default=1000)
-    p.add_argument('--id-shard-frames', type=int, default=500)
+    p.add_argument('--low-snr-frames', type=int, default=10_000)
+    p.add_argument('--low-snr-max', type=float, default=-4.8)
+    p.add_argument('--shard-frames', type=int, default=600)
+    p.add_argument('--id-shard-frames', type=int, default=600)
     p.add_argument('--runtime-limit', type=int, default=3000)
     p.set_defaults(func=noisy)
     for name, func in (('summarize', summarize), ('plot', plot)):

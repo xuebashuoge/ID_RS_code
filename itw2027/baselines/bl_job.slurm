@@ -1,7 +1,7 @@
 #!/bin/bash
 # One manifest task per array index (plus BL_OFFSET for arrays above 10000).
 #SBATCH --job-name=bl
-#SBATCH --partition=sapphire,cascade
+#SBATCH --partition=sapphire
 #SBATCH --output=logs/bl_%A_%a.out
 #SBATCH --error=logs/bl_%A_%a.err
 set -euo pipefail

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Summarize whatever finished (afterany) and plot.
 #SBATCH --job-name=bl_report
-#SBATCH --partition=sapphire,cascade
+#SBATCH --partition=sapphire
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=8G
 #SBATCH --time=00:30:00
