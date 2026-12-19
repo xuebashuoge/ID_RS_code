@@ -355,6 +355,28 @@ def summarize(args):
     print(f'{path}: {len(rows)} rows ({len(missing)} result files missing)')
 
 
+def pending(args):
+    """Print incomplete task indices as a Slurm --array list for resubmission."""
+    out = args.out.resolve()
+    tasks = json.loads((out / 'tasks.json').read_text())
+    todo = []
+    for i, t in enumerate(tasks):
+        path = out / t['output']
+        try:
+            if not (path.exists() and bool(_load(path)['complete'])):
+                todo.append(i)
+        except Exception:  # partially written or unreadable checkpoint
+            todo.append(i)
+    ranges, start = [], None
+    for a, b in zip([None] + todo, todo + [None]):
+        if b is not None and (a is None or b != a + 1):
+            start = b
+        if a is not None and (b is None or b != a + 1):
+            ranges.append(f'{start}' if start == a else f'{start}-{a}')
+    print(f'{len(todo)} of {len(tasks)} incomplete', file=__import__('sys').stderr)
+    print(','.join(ranges))
+
+
 def plot(args):
     import csv
     import matplotlib
@@ -417,7 +439,7 @@ def main():
     p.add_argument('--id-shard-frames', type=int, default=600)
     p.add_argument('--runtime-limit', type=int, default=3000)
     p.set_defaults(func=noisy)
-    for name, func in (('summarize', summarize), ('plot', plot)):
+    for name, func in (('summarize', summarize), ('plot', plot), ('pending', pending)):
         p = sub.add_parser(name)
         p.add_argument('--out', type=Path, required=True)
         p.add_argument('--partial', action='store_true')
