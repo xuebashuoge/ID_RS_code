@@ -438,72 +438,111 @@ def _crossing(rr, level, key='balanced_error'):
 
 
 def _plot_noisy(rows, out, plt, conventional_csv):
-    """Columns: average and worst-case task error; conventional on the same axes."""
+    """Columns: average and worst-case task error. For rank/exact the SNR axis is broken
+    between the hashing waterfalls and the conventional waterfall, as in the paper figure."""
     import csv
     from matplotlib.lines import Line2D
+    from matplotlib.patches import ConnectionPatch
+    import matplotlib.transforms as mtransforms
     params = json.loads(PARAMS.read_text())
     conv = []
     if conventional_csv.is_file():
         conv = [r for r in csv.DictReader(conventional_csv.open()) if r['scheme'] == 'conventional']
-    fig, axes = plt.subplots(3, 2, figsize=(7.0, 6.0), sharey='row')
     series = lambda family, scheme, negatives='random': sorted(
         (r for r in rows if r['family'] == family and r['scheme'] == scheme
          and r.get('negatives', 'random') == negatives), key=lambda r: float(r['snr_db']))
-    level = 1e-5
-    for (ax, wax), family in zip(axes, FAMILIES):
-        for scheme, (color, marker, label) in STYLE.items():
-            rr = series(family, scheme)
-            if not rr:
-                continue
-            x = [float(r['snr_db']) for r in rr]
-            ax.semilogy(x, [max(float(r['balanced_error']), 1e-9) for r in rr],
-                        color=color, marker=marker, ms=2.5, lw=1, label=label)
-            bound = params[f'{family}_{scheme}_{NOISY_NT}']['bound']
-            wax.semilogy(x, [(float(r['FN']) + bound) / 2 for r in rr], color=color, ls='--', lw=1)
-            adv = series(family, scheme, 'adversarial')
-            if adv:
-                wax.semilogy([float(r['snr_db']) for r in adv],
-                             [max(float(r['balanced_error']), 1e-9) for r in adv],
-                             color=color, marker=marker, ms=3.5, lw=0, mfc='white')
-        # Conventional: plateau from -5 dB, then its waterfall (FP = 0, so worst = average).
+    level, ylim, low = 1e-5, (1e-8, 1), (-5.05, -4.1)
+    fig = plt.figure(figsize=(7.0, 6.0))
+    grid = fig.add_gridspec(3, 2, hspace=.45, wspace=.18)
+    first_left = {}
+    for row, family in enumerate(FAMILIES):
         cc = sorted((r for r in conv if r['family'] == family and float(r['snr_db']) >= -5
                      and float(r['balanced_error']) > 0), key=lambda r: float(r['snr_db']))
         wc_ours = [dict(snr_db=r['snr_db'], balanced_error=(float(r['FN']) + params[
             f'{family}_rs1_{NOISY_NT}']['bound']) / 2) for r in series(family, 'rs1')]
-        for a, ours_rows in ((ax, series(family, 'rs1')), (wax, wc_ours)):
+        for col, ours_rows in ((0, series(family, 'rs1')), (1, wc_ours)):
             if cc:
-                x = [float(r['snr_db']) for r in cc]
-                y = [float(r['balanced_error']) for r in cc]
-                fall = [i for i, v in enumerate(y) if v < .45]
-                a.semilogy(x, y, color='0.25', lw=1, label='Conventional')
-                a.semilogy([x[i] for i in fall], [y[i] for i in fall], ls='none', color='0.25',
-                           marker='o', ms=2.2, mfc='white')
+                sub = grid[row, col].subgridspec(1, 2, width_ratios=[1.35, 1], wspace=.06)
+                ax = fig.add_subplot(sub[0, 0], sharey=first_left.get(row))
+                rax = fig.add_subplot(sub[0, 1], sharey=ax)
             else:
-                a.text(.03, .06, 'conventional infeasible: $G m = 3.6\\times10^7$ bits/frame',
-                       transform=a.transAxes, ha='left', va='bottom', fontsize=6)
-            ours, ref = _crossing(ours_rows, level), _crossing(cc, level) if cc else None
+                ax, rax = fig.add_subplot(grid[row, col], sharey=first_left.get(row)), None
+            first_left.setdefault(row, ax)
+            for scheme, (color, marker, label) in STYLE.items():
+                rr = series(family, scheme)
+                if not rr:
+                    continue
+                x = [float(r['snr_db']) for r in rr]
+                if col == 0:
+                    ax.semilogy(x, [max(float(r['balanced_error']), 1e-9) for r in rr],
+                                color=color, marker=marker, ms=2.5, lw=1, label=label)
+                    continue
+                bound = params[f'{family}_{scheme}_{NOISY_NT}']['bound']
+                ax.semilogy(x, [(float(r['FN']) + bound) / 2 for r in rr], color=color,
+                            ls='--', lw=1)
+                adv = series(family, scheme, 'adversarial')
+                if adv:
+                    ax.semilogy([float(r['snr_db']) for r in adv],
+                                [max(float(r['balanced_error']), 1e-9) for r in adv],
+                                color=color, marker=marker, ms=3.5, lw=0, mfc='white')
+            title = f'{family}: ' + ('average over messages' if col == 0 else 'worst case')
+            ax.set_title(title, fontsize=8, loc='left' if rax else 'center')
+            ax.set_xlim(*low)
+            ax.set_ylim(*ylim)
+            ax.grid(alpha=.3, lw=.4)
+            if col == 1:
+                ax.tick_params(labelleft=False)
+            if rax is None:
+                ax.text(.03, .06, 'conventional infeasible: $G m = 3.6\\times10^7$ bits/frame',
+                        transform=ax.transAxes, ha='left', va='bottom', fontsize=6)
+                continue
+            # Conventional (FP = 0, so worst case = average): plateau on the left segment,
+            # waterfall on the right one.
+            x = [float(r['snr_db']) for r in cc]
+            y = [float(r['balanced_error']) for r in cc]
+            fall = [i for i, v in enumerate(y) if v < .45]
+            for a in (ax, rax):
+                a.semilogy(x, y, color='0.25', lw=1, label='Conventional')
+            rax.semilogy([x[i] for i in fall], [y[i] for i in fall], ls='none', color='0.25',
+                         marker='o', ms=2.2, mfc='white')
+            rlo = x[max(fall[0] - 1, 0)]
+            rax.set_xlim(rlo - .05, x[-1] + .05)
+            ax.set_xticks([-5, -4.6, -4.2])
+            first = math.ceil((rlo - .05) * 5) / 5
+            if first - (rlo - .05) < .08:  # keep clear of the break
+                first += .2
+            rax.set_xticks([round(first + .2 * i, 1) for i in range(3)
+                            if first + .2 * i <= x[-1] + .05])
+            rax.grid(alpha=.3, lw=.4)
+            rax.tick_params(axis='y', which='both', left=False, labelleft=False)
+            ax.spines['right'].set_visible(False)
+            rax.spines['left'].set_visible(False)
+            for a, xpos in ((ax, 1), (rax, 0)):
+                a.plot([xpos - .02, xpos + .02], [-.02, .02], transform=a.transAxes,
+                       color='k', clip_on=False, lw=.8)
+                a.plot([xpos - .02, xpos + .02], [.98, 1.02], transform=a.transAxes,
+                       color='k', clip_on=False, lw=.8)
+            ours, ref = _crossing(ours_rows, level), _crossing(cc, level)
             if ours is not None and ref is not None:
-                a.annotate('', xy=(ours, level), xytext=(ref, level),
-                           arrowprops=dict(arrowstyle='<->', lw=.7, color='0.2'))
-                a.text((ours + ref) / 2, level * 2.2, f'{ref - ours:.1f} dB', ha='center',
-                       va='bottom', fontsize=6.5)
-        ax.set_title(f'{family}: average over messages', fontsize=8)
-        wax.set_title(f'{family}: worst case', fontsize=8)
-        for a in (ax, wax):
-            a.grid(alpha=.3, lw=.4)
-        ax.set_ylim(1e-8, 1)
-    handles, labels = axes[1, 0].get_legend_handles_labels()
+                fig.add_artist(ConnectionPatch(
+                    xyA=(ours, level), coordsA=ax.transData, xyB=(ref, level),
+                    coordsB=rax.transData, arrowstyle='<->', lw=.7, color='0.2'))
+                at_break = mtransforms.blended_transform_factory(ax.transAxes, ax.transData)
+                fig.text(1.04, level * 2.2, f'{ref - ours:.1f} dB', transform=at_break,
+                         ha='center', va='bottom', fontsize=6.5)
+            if row == len(FAMILIES) - 1:
+                ax.set_xlabel('SNR $E_s/N_0$ (dB)', x=.8)
+        if row == 1:
+            legend_ax = first_left[row]
+    handles, labels = legend_ax.get_legend_handles_labels()
     extra = [Line2D([], [], color='.3', ls='--', lw=1, label='(FN + FP bound)/2'),
              Line2D([], [], color='.3', marker='o', mfc='white', lw=0,
                     label='simulated, worst-case negatives')]
     fig.legend(handles + extra, labels + [e.get_label() for e in extra],
                loc='upper center', ncol=3, fontsize=6, frameon=False)
-    for a in axes[-1]:
-        a.set_xlabel('SNR $E_s/N_0$ (dB)')
-    fig.supylabel('Task error (balanced)', fontsize=8)
-    fig.tight_layout(rect=(0, 0, 1, 0.92))
+    fig.supylabel('Task error (balanced)', fontsize=8, x=.01)
+    fig.subplots_adjust(left=.1, right=.98, bottom=.09, top=.88)
     return fig
-
 
 def plot(args):
     import csv
