@@ -15,13 +15,13 @@ function pp = get_primpoly(r)
             case 23, pp = 8388641;    % x^23 + x^5 + 1
             case 24, pp = 16777351;   % x^24 + x^7 + x^2 + x + 1
             case 25, pp = 33554441;   % x^25 + x^3 + 1
-            case 26, pp = 67108927;   % x^26 + x^6 + x^2 + x + 1
-            case 27, pp = 134217781;  % x^27 + x^5 + x^2 + x + 1
+            case 26, pp = 67108935;   % x^26 + x^6 + x^2 + x + 1
+            case 27, pp = 134217767;  % x^27 + x^5 + x^2 + x + 1
             case 28, pp = 268435465;  % x^28 + x^3 + 1
-            case 29, pp = 536870915;  % x^29 + x^2 + 1
-            case 30, pp = 1073741877; % x^30 + x^23 + x^2 + x + 1
+            case 29, pp = 536870917;  % x^29 + x^2 + 1
+            case 30, pp = 1082130439; % x^30 + x^23 + x^2 + x + 1
             case 31, pp = 2147483657; % x^31 + x^3 + 1
-            case 32, pp = 4294967357; % x^32 + x^7 + x^5 + x^3 + x^2 + x + 1
+            case 32, pp = 4294967471; % x^32 + x^7 + x^5 + x^3 + x^2 + x + 1
             otherwise, error('Unsupported r > 32');
         end
     end

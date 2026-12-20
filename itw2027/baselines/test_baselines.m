@@ -16,6 +16,15 @@ for r=[6 16 19 24 30 32 38 62]
     assert(isequal(bl_gf_mul(x,bl_xor(u,v),r,poly), ...
         bl_xor(bl_gf_mul(x,u,r,poly),bl_gf_mul(x,v,r,poly))));
 end
+% The paper helper get_primpoly must be primitive for every r it supports:
+% x has order exactly 2^r-1, so alpha^u gives distinct evaluation points.
+for r=17:32
+    N=2^r-1; poly=uint64(get_primpoly(r));
+    assert(gf_pow(2,N,r,poly)==1,'get_primpoly(%d) is not irreducible',r);
+    for q=unique(factor(N))
+        assert(gf_pow(2,N/q,r,poly)~=1,'get_primpoly(%d) is not primitive',r);
+    end
+end
 % Table Horner (K>=32) equals direct Horner, paired and grid.
 c=uint64(randi(2^30,4,40)-1); xp=uint64(randi(2^30,4,1)-1); xg=uint64(randi(2^30,1,5)-1);
 poly=bl_poly(irreducible(30));
@@ -130,4 +139,13 @@ K=numel(symbols); bits=false(1,K*r);
 for k=1:K, for j=1:r, bits((k-1)*r+j)=bitget(symbols(k),r-j+1)~=0; end, end
 assert(~any(bits(m+1:end)),'Padding bit set');
 bits=bits(1:m);
+end
+
+function y=gf_pow(a,e,r,poly)
+% Square-and-multiply a^e in GF(2)[x]/poly with uint64 arithmetic.
+y=uint64(1); a=uint64(a);
+while e>0
+    if mod(e,2)==1, y=bl_gf_mul(y,a,r,poly); end
+    a=bl_gf_mul(a,a,r,poly); e=floor(e/2);
+end
 end

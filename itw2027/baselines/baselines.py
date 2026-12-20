@@ -377,6 +377,75 @@ def pending(args):
     print(','.join(ranges))
 
 
+CONVENTIONAL_CSV = (HERE.parent / 'fixed_task' / 'results' /
+                    'task_error_rank2000_m150_nt60_fixed100k_20260926' / 'task_error_summary.csv')
+STYLE = dict(rs1=('C0', 'o', 'RS tagging (ours)'), rs2=('C3', 's', 'Two-layer RS [22],[23]'),
+             prime=('C2', '^', 'Prime fingerprint [17],[18]'))
+
+
+def _plot_noiseless(rows, out, plt):
+    fig, axes = plt.subplots(3, 1, figsize=(3.5, 5.2), sharex=True)
+    for ax, family in zip(axes, FAMILIES):
+        for scheme, (color, marker, label) in STYLE.items():
+            rr = [r for r in rows if r['family'] == family and r['scheme'] == scheme]
+            x = [float(r['nt']) for r in rr]
+            ax.semilogy(x, [float(r['mean_fp']) for r in rr], color=color, marker=marker,
+                        ms=3, lw=1, label=label)
+            ax.semilogy(x, [float(r['bound']) for r in rr], color=color, ls=':', lw=1)
+            adv = [(float(r['nt']), float(r['adversarial'])) for r in rr if r['adversarial']]
+            if adv and scheme != 'rs2':  # rs2 value is only a lower bound
+                ax.semilogy(*zip(*adv), ls='none', marker='x', ms=4, color=color)
+        ax.set_title(family, fontsize=8)
+        ax.grid(alpha=.3, lw=.4)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc='upper center', ncol=2, fontsize=6, frameon=False)
+    axes[-1].set_xlabel('$n_t$')
+    fig.supylabel('FP (solid: mean, dotted: bound, x: attained worst case)', fontsize=8)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    return fig
+
+
+def _plot_noisy(rows, out, plt, conventional_csv):
+    import csv
+    params = json.loads(PARAMS.read_text())
+    conv = []
+    if conventional_csv.is_file():
+        conv = [r for r in csv.DictReader(conventional_csv.open())
+                if r['scheme'] == 'conventional' and float(r['balanced_error']) < .5]
+    fig, axes = plt.subplots(3, 2, figsize=(5.2, 5.4), sharey='row',
+                             gridspec_kw=dict(width_ratios=(1.4, 1)))
+    for (ax, cax), family in zip(axes, FAMILIES):
+        for scheme, (color, marker, label) in STYLE.items():
+            rr = sorted((r for r in rows if r['family'] == family and r['scheme'] == scheme),
+                        key=lambda r: float(r['snr_db']))
+            x = [float(r['snr_db']) for r in rr]
+            ax.semilogy(x, [max(float(r['balanced_error']), 1e-9) for r in rr],
+                        color=color, marker=marker, ms=3, lw=1, label=label)
+            bound = params[f'{family}_{scheme}_{NOISY_NT}']['bound']
+            ax.semilogy(x, [(float(r['FN']) + bound) / 2 for r in rr], color=color, ls='--', lw=.9)
+        cc = sorted((r for r in conv if r['family'] == family), key=lambda r: float(r['snr_db']))
+        if cc:
+            cax.semilogy([float(r['snr_db']) for r in cc], [float(r['balanced_error']) for r in cc],
+                         color='0.3', marker='D', ms=2.5, lw=1, mfc='white', label='Conventional')
+        else:
+            cax.text(.5, .5, 'conventional infeasible:\n$G m = 3.6\\times10^7$ bits per frame',
+                     transform=cax.transAxes, ha='center', va='center', fontsize=6)
+            cax.tick_params(labelbottom=False, bottom=False)
+        ax.set_title(f'{family}: hashing schemes', fontsize=8)
+        cax.set_title(f'{family}: conventional', fontsize=8)
+        for a in (ax, cax):
+            a.grid(alpha=.3, lw=.4)
+        ax.set_ylim(1e-8, 1)
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    h2, l2 = axes[1, 1].get_legend_handles_labels()
+    fig.legend(handles + h2, labels + l2, loc='upper center', ncol=2, fontsize=6, frameon=False)
+    for a in axes[-1]:
+        a.set_xlabel('SNR (dB)')
+    fig.supylabel('Task error (solid: average, dashed: guaranteed worst case)', fontsize=8)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    return fig
+
+
 def plot(args):
     import csv
     import matplotlib
@@ -384,30 +453,10 @@ def plot(args):
     import matplotlib.pyplot as plt
     out = args.out.resolve()
     rows = list(csv.DictReader((out / 'summary.csv').open()))
-    noiseless = 'nt' in rows[0]
-    style = dict(rs1=('C0', 'o', 'RS tagging (ours)'), rs2=('C3', 's', 'Two-layer RS [22],[23]'),
-                 prime=('C2', '^', 'Prime fingerprint [17],[18]'))
-    fig, axes = plt.subplots(3, 1, figsize=(3.5, 5.2), sharex=noiseless)
-    for ax, family in zip(axes, FAMILIES):
-        for scheme, (color, marker, label) in style.items():
-            rr = [r for r in rows if r['family'] == family and r['scheme'] == scheme]
-            if not rr:
-                continue
-            x = [float(r['nt'] if noiseless else r['snr_db']) for r in rr]
-            if noiseless:
-                ax.semilogy(x, [float(r['mean_fp']) for r in rr], color=color, marker=marker,
-                            ms=3, lw=1, label=label)
-                ax.semilogy(x, [float(r['bound']) for r in rr], color=color, ls=':', lw=1)
-            else:
-                ax.semilogy(x, [max(float(r['balanced_error']), 1e-9) for r in rr],
-                            color=color, marker=marker, ms=3, lw=1, label=label)
-        ax.set_title(family, fontsize=8)
-        ax.grid(alpha=.3, lw=.4)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc='upper center', ncol=2, fontsize=6, frameon=False)
-    axes[-1].set_xlabel('$n_t$' if noiseless else 'SNR (dB)')
-    fig.supylabel('FP probability (solid: mean, dotted: bound)' if noiseless else 'Task error')
-    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    if 'nt' in rows[0]:
+        fig = _plot_noiseless(rows, out, plt)
+    else:
+        fig = _plot_noisy(rows, out, plt, args.conventional)
     for ext in ('pdf', 'png'):
         fig.savefig(out / f'baselines.{ext}', dpi=300)
     print(f'Wrote {out}/baselines.pdf')
@@ -444,6 +493,8 @@ def main():
         p = sub.add_parser(name)
         p.add_argument('--out', type=Path, required=True)
         p.add_argument('--partial', action='store_true')
+        p.add_argument('--conventional', type=Path, default=CONVENTIONAL_CSV,
+                       help='task_error_summary.csv holding the conventional curves (plot only)')
         p.set_defaults(func=func)
     args = parser.parse_args()
     args.func(args)
