@@ -47,7 +47,7 @@ FAMILIES = {
 }
 NOISELESS_NT = tuple(range(28, 47, 2))
 NOISY_NT = 60
-SCHEMES = ('rs1', 'rs2', 'prime')  # default runs; rs1u is opt-in
+SCHEMES = ('rs1', 'rs2', 'prime')
 NOISY_SNR_DB = tuple(round(-5.0 + i / 10, 1) for i in range(9))
 # Same message and noise streams as the paper's BFC campaigns (rank: the
 # m=150 task-error campaign; id/exact: the 100k-frame campaign).
@@ -110,18 +110,12 @@ def prime_params(m, S, nt):
                 avg_estimate=S / 2 ** (b - 0.5))
 
 
-def rs1_params(m, S, nt, split=0):
-    """Ours: seed t = nt/2 - split bits, value r = nt/2 + split bits in GF(2^r).
-
-    split=0 is the paper's even split (rs1). split=1 (rs1u) moves one bit from
-    the seed to the value, the same split as the prime fingerprint (s = nt/2-1
-    offset bits, b = nt/2+1 residue bits): the average FP halves and the bound
-    doubles, since the evaluation points are only the first 2^t field elements.
-    """
-    r, t = nt // 2 + split, nt // 2 - split
+def rs1_params(m, S, nt):
+    """Ours: seed of t = nt/2 bits, value r = nt/2 bits in GF(2^r)."""
+    r = t = nt // 2
     K, T = math.ceil(m / r), 2 ** t
     assert K <= T
-    return dict(scheme='rs1' if split == 0 else 'rs1u', nt=nt, r=r, t=t, T=T, K=K,
+    return dict(scheme='rs1', nt=nt, r=r, t=t, T=T, K=K,
                 pad=r * K - m, poly=irreducible_poly(r),
                 evaluation_points=f'u-1 as a polynomial-basis element of GF(2^{r}), u <= 2^{t}',
                 bound=min(1.0, S * (K - 1) / T),
@@ -217,7 +211,7 @@ def design(_args):
     params = {}
     for family, f in FAMILIES.items():
         for nt in NOISELESS_NT + (NOISY_NT,):
-            for p in (rs1_params(f['m'], f['S'], nt), rs1_params(f['m'], f['S'], nt, split=1),
+            for p in (rs1_params(f['m'], f['S'], nt),
                       rs2_params(f['m'], f['S'], nt), prime_params(f['m'], f['S'], nt)):
                 params[f"{family}_{p['scheme']}_{nt}"] = dict(p, family=family, **f)
                 print(f"{family:5s} nt={nt} {p['scheme']:5s} bound={p['bound']:.3g} "
@@ -398,8 +392,7 @@ def pending(args):
 
 CONVENTIONAL_CSV = (HERE.parent / 'fixed_task' / 'results' /
                     'task_error_rank2000_m150_nt60_fixed100k_20260926' / 'task_error_summary.csv')
-STYLE = dict(rs1=('C0', 'o', 'RS tagging, even split (ours)'),
-             rs1u=('C4', 'D', 'RS tagging, uneven split (ours)'),
+STYLE = dict(rs1=('C0', 'o', 'RS tagging (ours)'),
              rs2=('C3', 's', 'Two-layer RS [22],[23]'),
              prime=('C2', '^', 'Prime fingerprint [17],[18]'))
 
@@ -437,9 +430,26 @@ def _crossing(rr, level, key='balanced_error'):
     return None
 
 
+# Style of the paper figure (fixed_task/plot_noiseless_noisy_results_nt60_three_panels.py).
+FAMILY_COLORS = {'id': '#0072B2', 'rank': '#D55E00', 'exact': '#009E73'}
+FAMILY_LABELS = {'id': r'ID ($m=10^5$)', 'rank': 'Rank\n' + r'($m=150$)',
+                 'exact': 'Exact weight\n' + r'($m=100$)'}
+BASELINE_STYLE = {'prime': ('0.35', '^', 'Prime fingerprint [17],[18]'),
+                  'rs2': ('0.65', 'D', 'Two-layer RS [22],[23]')}
+
+
+def _clean_axis(ax):
+    ax.grid(axis='y', which='major', color='0.88', linewidth=.55)
+    ax.tick_params(axis='both', which='both', direction='out', length=3,
+                   labelsize=4.5, pad=1.2)
+    ax.set_axisbelow(True)
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+
+
 def _plot_noisy(rows, out, plt, conventional_csv):
-    """Columns: average and worst-case task error. For rank/exact the SNR axis is broken
-    between the hashing waterfalls and the conventional waterfall, as in the paper figure."""
+    """Two panels in the paper's noisy-panel style: (a) average and (b) worst-case task
+    error. Rank/exact SNR axes break between the hashing and conventional waterfalls."""
     import csv
     from matplotlib.lines import Line2D
     from matplotlib.patches import ConnectionPatch
@@ -451,97 +461,94 @@ def _plot_noisy(rows, out, plt, conventional_csv):
     series = lambda family, scheme, negatives='random': sorted(
         (r for r in rows if r['family'] == family and r['scheme'] == scheme
          and r.get('negatives', 'random') == negatives), key=lambda r: float(r['snr_db']))
-    level, ylim, low = 1e-5, (1e-8, 1), (-5.05, -4.1)
-    fig = plt.figure(figsize=(7.0, 6.0))
-    grid = fig.add_gridspec(3, 2, hspace=.45, wspace=.18)
-    first_left = {}
-    for row, family in enumerate(FAMILIES):
-        cc = sorted((r for r in conv if r['family'] == family and float(r['snr_db']) >= -5
-                     and float(r['balanced_error']) > 0), key=lambda r: float(r['snr_db']))
-        wc_ours = [dict(snr_db=r['snr_db'], balanced_error=(float(r['FN']) + params[
-            f'{family}_rs1_{NOISY_NT}']['bound']) / 2) for r in series(family, 'rs1')]
-        for col, ours_rows in ((0, series(family, 'rs1')), (1, wc_ours)):
+    level, ylim, low = 1e-5, (1e-8, .95), (-5.05, -4.1)
+    high = {'rank': (1.6, 2.22), 'exact': (-1.25, -.78)}
+    high_ticks = {'rank': (1.8, 2., 2.2), 'exact': (-1.2, -1., -.8)}
+    line = dict(lw=.8, ms=1.9, markeredgewidth=.6)
+
+    fig = plt.figure(figsize=(3.5, 2.1))
+    outer = fig.add_gridspec(1, 2, wspace=.12)
+    for col, panel in enumerate(('(a) Average', '(b) Worst case')):
+        grid = outer[0, col].subgridspec(3, 2, width_ratios=[1.35, 1.], hspace=.32, wspace=.09)
+        for row, family in enumerate(FAMILIES):
+            color = FAMILY_COLORS[family]
+            cc = sorted((r for r in conv if r['family'] == family and float(r['snr_db']) >= -5
+                         and float(r['balanced_error']) > 0), key=lambda r: float(r['snr_db']))
             if cc:
-                sub = grid[row, col].subgridspec(1, 2, width_ratios=[1.35, 1], wspace=.06)
-                ax = fig.add_subplot(sub[0, 0], sharey=first_left.get(row))
-                rax = fig.add_subplot(sub[0, 1], sharey=ax)
+                ax, rax = fig.add_subplot(grid[row, 0]), fig.add_subplot(grid[row, 1])
             else:
-                ax, rax = fig.add_subplot(grid[row, col], sharey=first_left.get(row)), None
-            first_left.setdefault(row, ax)
-            for scheme, (color, marker, label) in STYLE.items():
+                ax, rax = fig.add_subplot(grid[row, :]), None
+            err = {}
+            for scheme in ('rs2', 'prime', 'rs1'):
                 rr = series(family, scheme)
-                if not rr:
-                    continue
-                x = [float(r['snr_db']) for r in rr]
-                if col == 0:
-                    ax.semilogy(x, [max(float(r['balanced_error']), 1e-9) for r in rr],
-                                color=color, marker=marker, ms=2.5, lw=1, label=label)
-                    continue
                 bound = params[f'{family}_{scheme}_{NOISY_NT}']['bound']
-                ax.semilogy(x, [(float(r['FN']) + bound) / 2 for r in rr], color=color,
-                            ls='--', lw=1)
-                adv = series(family, scheme, 'adversarial')
-                if adv:
-                    ax.semilogy([float(r['snr_db']) for r in adv],
-                                [max(float(r['balanced_error']), 1e-9) for r in adv],
-                                color=color, marker=marker, ms=3.5, lw=0, mfc='white')
-            title = f'{family}: ' + ('average over messages' if col == 0 else 'worst case')
-            ax.set_title(title, fontsize=8, loc='left' if rax else 'center')
-            ax.set_xlim(*low)
-            ax.set_ylim(*ylim)
-            ax.grid(alpha=.3, lw=.4)
+                y = [float(r['balanced_error']) if col == 0 else (float(r['FN']) + bound) / 2
+                     for r in rr]
+                err[scheme] = [dict(snr_db=r['snr_db'], balanced_error=v) for r, v in zip(rr, y)]
+                c, marker, _ = BASELINE_STYLE.get(scheme, (color, 'o', ''))
+                ax.semilogy([float(r['snr_db']) for r in rr], [max(v, 1e-9) for v in y],
+                            color=c, marker=marker, mfc=c, mec=c, **line)
+            adv = series(family, 'rs1', 'adversarial')
+            if col == 1 and adv:
+                ax.semilogy([float(r['snr_db']) for r in adv],
+                            [float(r['balanced_error']) for r in adv], ls='none', marker='o',
+                            ms=3.2, mfc='none', mec='k', markeredgewidth=.5)
+            ax.text(.025, .06, FAMILY_LABELS[family], transform=ax.transAxes, color=color,
+                    fontsize=5.1, ha='left', va='bottom')
+            if rax is not None:
+                # Conventional (FP = 0, so worst case = average): plateau on the left
+                # segment, waterfall on the right one.
+                x = [float(r['snr_db']) for r in cc]
+                y = [float(r['balanced_error']) for r in cc]
+                for a in (ax, rax):
+                    a.semilogy(x, y, color=color, ls='--', marker='s', mfc='white', mec=color,
+                               **line)
+            ax.set(ylim=ylim, xlim=low)
+            ax.set_yticks((1e-7, 1e-5, 1e-3, 1e-1))
+            _clean_axis(ax)
             if col == 1:
                 ax.tick_params(labelleft=False)
             if rax is None:
-                ax.text(.03, .06, 'conventional infeasible: $G m = 3.6\\times10^7$ bits/frame',
-                        transform=ax.transAxes, ha='left', va='bottom', fontsize=6)
+                ax.set_xticks([-5., -4.75, -4.5, -4.25])
                 continue
-            # Conventional (FP = 0, so worst case = average): plateau on the left segment,
-            # waterfall on the right one.
-            x = [float(r['snr_db']) for r in cc]
-            y = [float(r['balanced_error']) for r in cc]
-            fall = [i for i, v in enumerate(y) if v < .45]
-            for a in (ax, rax):
-                a.semilogy(x, y, color='0.25', lw=1, label='Conventional')
-            rax.semilogy([x[i] for i in fall], [y[i] for i in fall], ls='none', color='0.25',
-                         marker='o', ms=2.2, mfc='white')
-            rlo = x[max(fall[0] - 1, 0)]
-            rax.set_xlim(rlo - .05, x[-1] + .05)
-            ax.set_xticks([-5, -4.6, -4.2])
-            first = math.ceil((rlo - .05) * 5) / 5
-            if first - (rlo - .05) < .08:  # keep clear of the break
-                first += .2
-            rax.set_xticks([round(first + .2 * i, 1) for i in range(3)
-                            if first + .2 * i <= x[-1] + .05])
-            rax.grid(alpha=.3, lw=.4)
+            ax.set_xticks([-5., -4.7, -4.4, -4.1])
+            rax.set(ylim=ylim, xlim=high[family])
+            rax.set_yticks((1e-7, 1e-5, 1e-3, 1e-1))
+            rax.set_xticks(high_ticks[family])
+            _clean_axis(rax)
             rax.tick_params(axis='y', which='both', left=False, labelleft=False)
-            ax.spines['right'].set_visible(False)
             rax.spines['left'].set_visible(False)
+            ax.get_xticklabels()[-1].set_horizontalalignment('right')
+            rax.get_xticklabels()[0].set_horizontalalignment('left')
+            rax.get_xticklabels()[-1].set_horizontalalignment('right')
             for a, xpos in ((ax, 1), (rax, 0)):
-                a.plot([xpos - .02, xpos + .02], [-.02, .02], transform=a.transAxes,
+                a.plot([xpos - .022, xpos + .022], [-.018, .018], transform=a.transAxes,
                        color='k', clip_on=False, lw=.8)
-                a.plot([xpos - .02, xpos + .02], [.98, 1.02], transform=a.transAxes,
-                       color='k', clip_on=False, lw=.8)
-            ours, ref = _crossing(ours_rows, level), _crossing(cc, level)
+            ours, ref = _crossing(err['rs1'], level), _crossing(cc, level)
             if ours is not None and ref is not None:
                 fig.add_artist(ConnectionPatch(
                     xyA=(ours, level), coordsA=ax.transData, xyB=(ref, level),
-                    coordsB=rax.transData, arrowstyle='<->', lw=.7, color='0.2'))
-                at_break = mtransforms.blended_transform_factory(ax.transAxes, ax.transData)
-                fig.text(1.04, level * 2.2, f'{ref - ours:.1f} dB', transform=at_break,
-                         ha='center', va='bottom', fontsize=6.5)
+                    coordsB=rax.transData, arrowstyle='<->,head_length=.25,head_width=.12',
+                    lw=.45, color='0.3'))
+                rax.text(.08, level * 2, f'{ref - ours:.1f} dB', ha='left', va='bottom',
+                         transform=mtransforms.blended_transform_factory(rax.transAxes,
+                                                                          rax.transData),
+                         fontsize=4.3, color='0.2')
             if row == len(FAMILIES) - 1:
-                ax.set_xlabel('SNR $E_s/N_0$ (dB)', x=.8)
-        if row == 1:
-            legend_ax = first_left[row]
-    handles, labels = legend_ax.get_legend_handles_labels()
-    extra = [Line2D([], [], color='.3', ls='--', lw=1, label='(FN + FP bound)/2'),
-             Line2D([], [], color='.3', marker='o', mfc='white', lw=0,
-                    label='simulated, worst-case negatives')]
-    fig.legend(handles + extra, labels + [e.get_label() for e in extra],
-               loc='upper center', ncol=3, fontsize=6, frameon=False)
-    fig.supylabel('Task error (balanced)', fontsize=8, x=.01)
-    fig.subplots_adjust(left=.1, right=.98, bottom=.09, top=.88)
+                ax.set_xlabel('SNR (dB)', x=.84, fontsize=6, labelpad=1)
+        fig.text(.29 + .47 * col, .925, panel, ha='center', va='top', fontsize=7.1)
+    handles = [Line2D([], [], color='.25', marker='o', label='Ours', **line)]
+    handles += [Line2D([], [], color=c, marker=mk, label=lab, **line)
+                for c, mk, lab in (BASELINE_STYLE['prime'], BASELINE_STYLE['rs2'])]
+    handles += [Line2D([], [], color='.25', ls='--', marker='s', mfc='white', label='Conventional',
+                       **line),
+                Line2D([], [], ls='none', marker='o', ms=3.2, mfc='none', mec='k',
+                       markeredgewidth=.5, label='Ours, simulated worst case')]
+    fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(.53, 1.03), ncol=5,
+               frameon=False, fontsize=4.1, handlelength=1.6, columnspacing=.6,
+               handletextpad=.25, borderaxespad=0)
+    fig.text(.005, .48, 'Task error', rotation=90, ha='center', va='center', fontsize=6)
+    fig.subplots_adjust(left=.085, right=.985, bottom=.16, top=.87)
     return fig
 
 def plot(args):
@@ -558,7 +565,7 @@ def plot(args):
     else:
         fig = _plot_noisy(rows, out, plt, args.conventional)
     for ext in ('pdf', 'png'):
-        fig.savefig(out / f'baselines.{ext}', dpi=300)
+        fig.savefig(out / f'baselines.{ext}', dpi=300, bbox_inches='tight', pad_inches=.02)
     print(f'Wrote {out}/baselines.pdf')
 
 
@@ -588,7 +595,7 @@ def main():
     p.add_argument('--shard-frames', type=int, default=600)
     p.add_argument('--id-shard-frames', type=int, default=600)
     p.add_argument('--adversarial-schemes', nargs='*', default=[],
-                   help='also run ID with worst-case negatives for these schemes (rs1, rs1u)')
+                   help='also run ID with worst-case negatives for these schemes (rs1)')
     p.add_argument('--runtime-limit', type=int, default=3000)
     p.set_defaults(func=noisy)
     for name, func in (('summarize', summarize), ('plot', plot), ('pending', pending)):

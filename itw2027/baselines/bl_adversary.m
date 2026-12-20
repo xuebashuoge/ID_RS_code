@@ -1,5 +1,5 @@
 function delta=bl_adversary(s,m)
-%BL_ADVERSARY Worst-case ID difference for RS tagging (rs1 or rs1u): an m-bit
+%BL_ADVERSARY Worst-case ID difference for RS tagging (rs1): an m-bit
 % message delta whose polynomial is monic-like with K-1 distinct roots at the
 % evaluation points 0..K-2. By GF(2)-linearity target XOR delta collides with
 % the target exactly at those K-1 of the 2^t seeds: FP = (K-1)/2^t = bound.

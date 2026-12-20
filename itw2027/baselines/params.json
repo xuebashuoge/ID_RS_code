@@ -20,27 +20,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_28": {
-    "scheme": "rs1u",
-    "nt": 28,
-    "r": 15,
-    "t": 13,
-    "T": 8192,
-    "K": 6667,
-    "pad": 5,
-    "poly": [
-      15,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^15), u <= 2^13",
-    "bound": 0.813720703125,
-    "adversarial_id": 0.813720703125,
-    "avg_estimate": 3.0517578125e-05,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_28": {
     "scheme": "rs2",
     "nt": 28,
@@ -105,29 +84,6 @@
     "bound": 0.20343017578125,
     "adversarial_id": 0.20343017578125,
     "avg_estimate": 3.0517578125e-05,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
-  "id_rs1u_30": {
-    "scheme": "rs1u",
-    "nt": 30,
-    "r": 16,
-    "t": 14,
-    "T": 16384,
-    "K": 6250,
-    "pad": 0,
-    "poly": [
-      16,
-      5,
-      3,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^16), u <= 2^14",
-    "bound": 0.38140869140625,
-    "adversarial_id": 0.38140869140625,
-    "avg_estimate": 1.52587890625e-05,
     "family": "id",
     "m": 100000,
     "S": 1
@@ -202,27 +158,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_32": {
-    "scheme": "rs1u",
-    "nt": 32,
-    "r": 17,
-    "t": 15,
-    "T": 32768,
-    "K": 5883,
-    "pad": 11,
-    "poly": [
-      17,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^17), u <= 2^15",
-    "bound": 0.17950439453125,
-    "adversarial_id": 0.17950439453125,
-    "avg_estimate": 7.62939453125e-06,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_32": {
     "scheme": "rs2",
     "nt": 32,
@@ -291,27 +226,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_34": {
-    "scheme": "rs1u",
-    "nt": 34,
-    "r": 18,
-    "t": 16,
-    "T": 65536,
-    "K": 5556,
-    "pad": 8,
-    "poly": [
-      18,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^18), u <= 2^16",
-    "bound": 0.0847625732421875,
-    "adversarial_id": 0.0847625732421875,
-    "avg_estimate": 3.814697265625e-06,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_34": {
     "scheme": "rs2",
     "nt": 34,
@@ -376,29 +290,6 @@
     "bound": 0.021190643310546875,
     "adversarial_id": 0.021190643310546875,
     "avg_estimate": 3.814697265625e-06,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
-  "id_rs1u_36": {
-    "scheme": "rs1u",
-    "nt": 36,
-    "r": 19,
-    "t": 17,
-    "T": 131072,
-    "K": 5264,
-    "pad": 16,
-    "poly": [
-      19,
-      5,
-      2,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^19), u <= 2^17",
-    "bound": 0.04015350341796875,
-    "adversarial_id": 0.04015350341796875,
-    "avg_estimate": 1.9073486328125e-06,
     "family": "id",
     "m": 100000,
     "S": 1
@@ -477,27 +368,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_38": {
-    "scheme": "rs1u",
-    "nt": 38,
-    "r": 20,
-    "t": 18,
-    "T": 262144,
-    "K": 5000,
-    "pad": 0,
-    "poly": [
-      20,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^20), u <= 2^18",
-    "bound": 0.019069671630859375,
-    "adversarial_id": 0.019069671630859375,
-    "avg_estimate": 9.5367431640625e-07,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_38": {
     "scheme": "rs2",
     "nt": 38,
@@ -564,27 +434,6 @@
     "bound": 0.004767417907714844,
     "adversarial_id": 0.004767417907714844,
     "avg_estimate": 9.5367431640625e-07,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
-  "id_rs1u_40": {
-    "scheme": "rs1u",
-    "nt": 40,
-    "r": 21,
-    "t": 19,
-    "T": 524288,
-    "K": 4762,
-    "pad": 2,
-    "poly": [
-      21,
-      2,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^21), u <= 2^19",
-    "bound": 0.009080886840820312,
-    "adversarial_id": 0.009080886840820312,
-    "avg_estimate": 4.76837158203125e-07,
     "family": "id",
     "m": 100000,
     "S": 1
@@ -659,27 +508,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_42": {
-    "scheme": "rs1u",
-    "nt": 42,
-    "r": 22,
-    "t": 20,
-    "T": 1048576,
-    "K": 4546,
-    "pad": 12,
-    "poly": [
-      22,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^22), u <= 2^20",
-    "bound": 0.004334449768066406,
-    "adversarial_id": 0.004334449768066406,
-    "avg_estimate": 2.384185791015625e-07,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_42": {
     "scheme": "rs2",
     "nt": 42,
@@ -748,27 +576,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_44": {
-    "scheme": "rs1u",
-    "nt": 44,
-    "r": 23,
-    "t": 21,
-    "T": 2097152,
-    "K": 4348,
-    "pad": 4,
-    "poly": [
-      23,
-      5,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^23), u <= 2^21",
-    "bound": 0.0020728111267089844,
-    "adversarial_id": 0.0020728111267089844,
-    "avg_estimate": 1.1920928955078125e-07,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_44": {
     "scheme": "rs2",
     "nt": 44,
@@ -833,29 +640,6 @@
     "bound": 0.0005182027816772461,
     "adversarial_id": 0.0005182027816772461,
     "avg_estimate": 1.1920928955078125e-07,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
-  "id_rs1u_46": {
-    "scheme": "rs1u",
-    "nt": 46,
-    "r": 24,
-    "t": 22,
-    "T": 4194304,
-    "K": 4167,
-    "pad": 8,
-    "poly": [
-      24,
-      4,
-      3,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^24), u <= 2^22",
-    "bound": 0.0009932518005371094,
-    "adversarial_id": 0.0009932518005371094,
-    "avg_estimate": 5.960464477539063e-08,
     "family": "id",
     "m": 100000,
     "S": 1
@@ -930,27 +714,6 @@
     "m": 100000,
     "S": 1
   },
-  "id_rs1u_60": {
-    "scheme": "rs1u",
-    "nt": 60,
-    "r": 31,
-    "t": 29,
-    "T": 536870912,
-    "K": 3226,
-    "pad": 6,
-    "poly": [
-      31,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^31), u <= 2^29",
-    "bound": 6.0070306062698364e-06,
-    "adversarial_id": 6.0070306062698364e-06,
-    "avg_estimate": 4.656612873077393e-10,
-    "family": "id",
-    "m": 100000,
-    "S": 1
-  },
   "id_rs2_60": {
     "scheme": "rs2",
     "nt": 60,
@@ -1019,28 +782,6 @@
     "bound": 1.0,
     "adversarial_id": null,
     "avg_estimate": 0.12213134765625,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
-  "rank_rs1u_28": {
-    "scheme": "rs1u",
-    "nt": 28,
-    "r": 15,
-    "t": 13,
-    "T": 8192,
-    "K": 10,
-    "pad": 0,
-    "poly": [
-      15,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^15), u <= 2^13",
-    "bound": 1.0,
-    "adversarial_id": null,
-    "avg_estimate": 0.061065673828125,
     "family": "rank",
     "m": 150,
     "S": 2001,
@@ -1121,30 +862,6 @@
     "S": 2001,
     "rank_threshold": 2000
   },
-  "rank_rs1u_30": {
-    "scheme": "rs1u",
-    "nt": 30,
-    "r": 16,
-    "t": 14,
-    "T": 16384,
-    "K": 10,
-    "pad": 10,
-    "poly": [
-      16,
-      5,
-      3,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^16), u <= 2^14",
-    "bound": 1.0,
-    "adversarial_id": null,
-    "avg_estimate": 0.0305328369140625,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
   "rank_rs2_30": {
     "scheme": "rs2",
     "nt": 30,
@@ -1213,28 +930,6 @@
     "bound": 0.2747955322265625,
     "adversarial_id": null,
     "avg_estimate": 0.0305328369140625,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
-  "rank_rs1u_32": {
-    "scheme": "rs1u",
-    "nt": 32,
-    "r": 17,
-    "t": 15,
-    "T": 32768,
-    "K": 9,
-    "pad": 3,
-    "poly": [
-      17,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^17), u <= 2^15",
-    "bound": 0.488525390625,
-    "adversarial_id": null,
-    "avg_estimate": 0.01526641845703125,
     "family": "rank",
     "m": 150,
     "S": 2001,
@@ -1311,28 +1006,6 @@
     "S": 2001,
     "rank_threshold": 2000
   },
-  "rank_rs1u_34": {
-    "scheme": "rs1u",
-    "nt": 34,
-    "r": 18,
-    "t": 16,
-    "T": 65536,
-    "K": 9,
-    "pad": 12,
-    "poly": [
-      18,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^18), u <= 2^16",
-    "bound": 0.2442626953125,
-    "adversarial_id": null,
-    "avg_estimate": 0.007633209228515625,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
   "rank_rs2_34": {
     "scheme": "rs2",
     "nt": 34,
@@ -1399,30 +1072,6 @@
     "bound": 0.061065673828125,
     "adversarial_id": null,
     "avg_estimate": 0.007633209228515625,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
-  "rank_rs1u_36": {
-    "scheme": "rs1u",
-    "nt": 36,
-    "r": 19,
-    "t": 17,
-    "T": 131072,
-    "K": 8,
-    "pad": 2,
-    "poly": [
-      19,
-      5,
-      2,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^19), u <= 2^17",
-    "bound": 0.10686492919921875,
-    "adversarial_id": null,
-    "avg_estimate": 0.0038166046142578125,
     "family": "rank",
     "m": 150,
     "S": 2001,
@@ -1501,28 +1150,6 @@
     "S": 2001,
     "rank_threshold": 2000
   },
-  "rank_rs1u_38": {
-    "scheme": "rs1u",
-    "nt": 38,
-    "r": 20,
-    "t": 18,
-    "T": 262144,
-    "K": 8,
-    "pad": 10,
-    "poly": [
-      20,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^20), u <= 2^18",
-    "bound": 0.053432464599609375,
-    "adversarial_id": null,
-    "avg_estimate": 0.0019083023071289062,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
   "rank_rs2_38": {
     "scheme": "rs2",
     "nt": 38,
@@ -1589,28 +1216,6 @@
     "bound": 0.013358116149902344,
     "adversarial_id": null,
     "avg_estimate": 0.0019083023071289062,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
-  "rank_rs1u_40": {
-    "scheme": "rs1u",
-    "nt": 40,
-    "r": 21,
-    "t": 19,
-    "T": 524288,
-    "K": 8,
-    "pad": 18,
-    "poly": [
-      21,
-      2,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^21), u <= 2^19",
-    "bound": 0.026716232299804688,
-    "adversarial_id": null,
-    "avg_estimate": 0.0009541511535644531,
     "family": "rank",
     "m": 150,
     "S": 2001,
@@ -1684,28 +1289,6 @@
     "bound": 0.006679058074951172,
     "adversarial_id": null,
     "avg_estimate": 0.0009541511535644531,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
-  "rank_rs1u_42": {
-    "scheme": "rs1u",
-    "nt": 42,
-    "r": 22,
-    "t": 20,
-    "T": 1048576,
-    "K": 7,
-    "pad": 4,
-    "poly": [
-      22,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^22), u <= 2^20",
-    "bound": 0.011449813842773438,
-    "adversarial_id": null,
-    "avg_estimate": 0.00047707557678222656,
     "family": "rank",
     "m": 150,
     "S": 2001,
@@ -1786,28 +1369,6 @@
     "S": 2001,
     "rank_threshold": 2000
   },
-  "rank_rs1u_44": {
-    "scheme": "rs1u",
-    "nt": 44,
-    "r": 23,
-    "t": 21,
-    "T": 2097152,
-    "K": 7,
-    "pad": 11,
-    "poly": [
-      23,
-      5,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^23), u <= 2^21",
-    "bound": 0.005724906921386719,
-    "adversarial_id": null,
-    "avg_estimate": 0.00023853778839111328,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
   "rank_rs2_44": {
     "scheme": "rs2",
     "nt": 44,
@@ -1879,30 +1440,6 @@
     "S": 2001,
     "rank_threshold": 2000
   },
-  "rank_rs1u_46": {
-    "scheme": "rs1u",
-    "nt": 46,
-    "r": 24,
-    "t": 22,
-    "T": 4194304,
-    "K": 7,
-    "pad": 18,
-    "poly": [
-      24,
-      4,
-      3,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^24), u <= 2^22",
-    "bound": 0.0028624534606933594,
-    "adversarial_id": null,
-    "avg_estimate": 0.00011926889419555664,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
   "rank_rs2_46": {
     "scheme": "rs2",
     "nt": 46,
@@ -1969,28 +1506,6 @@
     "bound": 7.45430588722229e-06,
     "adversarial_id": null,
     "avg_estimate": 1.8635764718055725e-06,
-    "family": "rank",
-    "m": 150,
-    "S": 2001,
-    "rank_threshold": 2000
-  },
-  "rank_rs1u_60": {
-    "scheme": "rs1u",
-    "nt": 60,
-    "r": 31,
-    "t": 29,
-    "T": 536870912,
-    "K": 5,
-    "pad": 5,
-    "poly": [
-      31,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^31), u <= 2^29",
-    "bound": 1.490861177444458e-05,
-    "adversarial_id": null,
-    "avg_estimate": 9.317882359027863e-07,
     "family": "rank",
     "m": 150,
     "S": 2001,
@@ -2070,27 +1585,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_28": {
-    "scheme": "rs1u",
-    "nt": 28,
-    "r": 15,
-    "t": 13,
-    "T": 8192,
-    "K": 7,
-    "pad": 5,
-    "poly": [
-      15,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^15), u <= 2^13",
-    "bound": 1.0,
-    "adversarial_id": null,
-    "avg_estimate": 0.15106201171875,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_28": {
     "scheme": "rs2",
     "nt": 28,
@@ -2159,29 +1653,6 @@
     "bound": 0.9063720703125,
     "adversarial_id": null,
     "avg_estimate": 0.15106201171875,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
-  "exact_rs1u_30": {
-    "scheme": "rs1u",
-    "nt": 30,
-    "r": 16,
-    "t": 14,
-    "T": 16384,
-    "K": 7,
-    "pad": 12,
-    "poly": [
-      16,
-      5,
-      3,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^16), u <= 2^14",
-    "bound": 1.0,
-    "adversarial_id": null,
-    "avg_estimate": 0.075531005859375,
     "family": "exact",
     "m": 100,
     "S": 4950
@@ -2256,27 +1727,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_32": {
-    "scheme": "rs1u",
-    "nt": 32,
-    "r": 17,
-    "t": 15,
-    "T": 32768,
-    "K": 6,
-    "pad": 2,
-    "poly": [
-      17,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^17), u <= 2^15",
-    "bound": 0.75531005859375,
-    "adversarial_id": null,
-    "avg_estimate": 0.0377655029296875,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_32": {
     "scheme": "rs2",
     "nt": 32,
@@ -2345,27 +1795,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_34": {
-    "scheme": "rs1u",
-    "nt": 34,
-    "r": 18,
-    "t": 16,
-    "T": 65536,
-    "K": 6,
-    "pad": 8,
-    "poly": [
-      18,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^18), u <= 2^16",
-    "bound": 0.377655029296875,
-    "adversarial_id": null,
-    "avg_estimate": 0.01888275146484375,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_34": {
     "scheme": "rs2",
     "nt": 34,
@@ -2430,29 +1859,6 @@
     "bound": 0.09441375732421875,
     "adversarial_id": null,
     "avg_estimate": 0.01888275146484375,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
-  "exact_rs1u_36": {
-    "scheme": "rs1u",
-    "nt": 36,
-    "r": 19,
-    "t": 17,
-    "T": 131072,
-    "K": 6,
-    "pad": 14,
-    "poly": [
-      19,
-      5,
-      2,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^19), u <= 2^17",
-    "bound": 0.1888275146484375,
-    "adversarial_id": null,
-    "avg_estimate": 0.009441375732421875,
     "family": "exact",
     "m": 100,
     "S": 4950
@@ -2527,27 +1933,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_38": {
-    "scheme": "rs1u",
-    "nt": 38,
-    "r": 20,
-    "t": 18,
-    "T": 262144,
-    "K": 5,
-    "pad": 0,
-    "poly": [
-      20,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^20), u <= 2^18",
-    "bound": 0.075531005859375,
-    "adversarial_id": null,
-    "avg_estimate": 0.0047206878662109375,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_38": {
     "scheme": "rs2",
     "nt": 38,
@@ -2614,27 +1999,6 @@
     "bound": 0.01888275146484375,
     "adversarial_id": null,
     "avg_estimate": 0.0047206878662109375,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
-  "exact_rs1u_40": {
-    "scheme": "rs1u",
-    "nt": 40,
-    "r": 21,
-    "t": 19,
-    "T": 524288,
-    "K": 5,
-    "pad": 5,
-    "poly": [
-      21,
-      2,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^21), u <= 2^19",
-    "bound": 0.0377655029296875,
-    "adversarial_id": null,
-    "avg_estimate": 0.0023603439331054688,
     "family": "exact",
     "m": 100,
     "S": 4950
@@ -2711,27 +2075,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_42": {
-    "scheme": "rs1u",
-    "nt": 42,
-    "r": 22,
-    "t": 20,
-    "T": 1048576,
-    "K": 5,
-    "pad": 10,
-    "poly": [
-      22,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^22), u <= 2^20",
-    "bound": 0.01888275146484375,
-    "adversarial_id": null,
-    "avg_estimate": 0.0011801719665527344,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_42": {
     "scheme": "rs2",
     "nt": 42,
@@ -2804,27 +2147,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_44": {
-    "scheme": "rs1u",
-    "nt": 44,
-    "r": 23,
-    "t": 21,
-    "T": 2097152,
-    "K": 5,
-    "pad": 15,
-    "poly": [
-      23,
-      5,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^23), u <= 2^21",
-    "bound": 0.009441375732421875,
-    "adversarial_id": null,
-    "avg_estimate": 0.0005900859832763672,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_44": {
     "scheme": "rs2",
     "nt": 44,
@@ -2893,29 +2215,6 @@
     "m": 100,
     "S": 4950
   },
-  "exact_rs1u_46": {
-    "scheme": "rs1u",
-    "nt": 46,
-    "r": 24,
-    "t": 22,
-    "T": 4194304,
-    "K": 5,
-    "pad": 20,
-    "poly": [
-      24,
-      4,
-      3,
-      1,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^24), u <= 2^22",
-    "bound": 0.0047206878662109375,
-    "adversarial_id": null,
-    "avg_estimate": 0.0002950429916381836,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
   "exact_rs2_46": {
     "scheme": "rs2",
     "nt": 46,
@@ -2980,27 +2279,6 @@
     "bound": 1.3830140233039856e-05,
     "adversarial_id": null,
     "avg_estimate": 4.610046744346619e-06,
-    "family": "exact",
-    "m": 100,
-    "S": 4950
-  },
-  "exact_rs1u_60": {
-    "scheme": "rs1u",
-    "nt": 60,
-    "r": 31,
-    "t": 29,
-    "T": 536870912,
-    "K": 4,
-    "pad": 24,
-    "poly": [
-      31,
-      3,
-      0
-    ],
-    "evaluation_points": "u-1 as a polynomial-basis element of GF(2^31), u <= 2^29",
-    "bound": 2.7660280466079712e-05,
-    "adversarial_id": null,
-    "avg_estimate": 2.3050233721733093e-06,
     "family": "exact",
     "m": 100,
     "S": 4950

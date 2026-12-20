@@ -37,7 +37,7 @@ val=uint64(bits*2.^(47:-1:0).');
 assert(isequal(bl_mod_bits(bits,p),double(mod(val,uint64(p)))));
 fprintf('Arithmetic checks passed (%.1fs)\n',toc(timer));
 
-families={'id','rank','exact'}; schemes={'rs1','rs1u','rs2','prime'};
+families={'id','rank','exact'}; schemes={'rs1','rs2','prime'};
 for f=1:3
     task=struct('family',families{f},'nt',60);
     if f==2, task.m=150; task.rank_threshold=2000; end
@@ -77,10 +77,10 @@ i=xor(target,symbols_to_bits(coeffs,s.r2,d.m));
 z=struct('x2',uint64(roots(1:50)),'x1',uint64(randi(s.n1,1,50)-1));
 h=bl_hash(s,bl_prepare(s,[target;i]),z);
 assert(all(h(1,:)==h(2,:)));
-% The campaign helper bl_adversary, both splits at the noisy nt=60:
+% The campaign helper bl_adversary at the noisy nt=60:
 % exactly K-1 of the 2^t seeds collide, and no other.
 d=bl_family(struct('family','id','nt',60)); [~,target]=ft_support(d);
-for name={'rs1','rs1u'}
+for name={'rs1'}
     s=bl_scheme('id',name{1},60); t0=tic;
     i=xor(target,bl_adversary(s,d.m));
     assert(~ft_labels(i,d,target));
@@ -119,8 +119,8 @@ for f=1:3
             toc(t0)/3,mat2str([c.payload_frame_errors]),mat2str([c.false_positives]+[c.false_negatives]));
     end
 end
-% Noisy ID with worst-case negatives, both splits.
-t=struct('kind','noisy','family','id','schemes',{{'rs1','rs1u'}},'negatives','adversarial', ...
+% Noisy ID with worst-case negatives.
+t=struct('kind','noisy','family','id','schemes',{{'rs1'}},'negatives','adversarial', ...
     'nt',60,'G',360,'ldpc_rate',1/3,'frames_per_point',100000,'frames',3,'first_frame',1, ...
     'snr_db',5,'snr_index',9,'position_seed',20261220,'runtime_limit',600, ...
     'output','noisy_adv.mat','source_seed',20261006,'noise_seed',20261008,'m',100000);

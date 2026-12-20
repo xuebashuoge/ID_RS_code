@@ -78,25 +78,23 @@ Noisy (nt = 60, DVB-S2 rate 1/3, 100k frames per point, 10k at SNR <= -4.8 dB):
   near-contiguous interval. A residue hit by low-order bit errors after a failed decode often
   still lands inside it, which lowers FN. Our GF(2)-linear tag has no such tolerance.
 
-Noisy follow-up (campaign `baselines_20261220`, 4212 tasks, summary in `results/noisy_20261220/`):
-the uneven split `rs1u` (t = 29 seed bits, r = 31 value bits, same split as prime), and ID with
-worst-case negatives (`target XOR d`, d with K-1 roots among the seeds) for rs1 and rs1u.
+Noisy follow-up (campaign `baselines_20261220`, summary in `results/noisy_20261220/`):
+ID with worst-case negatives (`target XOR d`, d with K-1 roots among the seeds) for rs1.
 The figure `results/noisy/baselines.png` merges both campaigns and the conventional baseline
-(`plot --out results/noisy --merge results/noisy_20261220`).
+(`plot --out results/noisy --merge results/noisy_20261220`): (a) average and (b) worst-case
+task error, in the style of the paper's noisy panel.
 
-| Balanced task error at -4.2 dB | rs1 | rs1u | prime | rs2 |
-|---|---|---|---|---|
-| ID, average | 2.8e-8 | 1.7e-7 | 1.4e-7 | 7.8e-6 |
-| ID, simulated worst case | 1.8e-6 | 2.8e-6 | | |
-| ID, (FN + bound)/2 | 1.6e-6 | 3.0e-6 | 6.5e-5 | 1.3e-5 |
-| Rank, average | 1.3e-6 | 7.5e-7 | 7.8e-7 | 1.9e-3 |
-| Exact, average | 2.4e-6 | 1.1e-6 | 1.9e-6 | 4.7e-3 |
+| Balanced task error at -4.2 dB | rs1 (ours) | prime | rs2 |
+|---|---|---|---|
+| ID, average | 2.8e-8 | 1.4e-7 | 7.8e-6 |
+| ID, simulated worst case | 1.8e-6 | | |
+| ID, (FN + bound)/2 | 1.6e-6 | 6.5e-5 | 1.3e-5 |
+| Rank, average | 1.3e-6 | 7.8e-7 | 1.9e-3 |
+| Exact, average | 2.4e-6 | 1.9e-6 | 4.7e-3 |
 
-- The simulated ID worst case sits on the bound: noiseless FP 5.8-6.0e-6 vs 6.0e-6 (rs1u)
-  and 3.9e-6 vs 3.1e-6 (rs1, about 40 hits vs 31 expected, one realization shared by all SNRs).
-- rs1u matches or beats prime in the rank and exact averages at -4.2 dB; the -4.4 dB rank
-  waterfall gap remains (6.1e-4 vs 2.0e-4).
-- Coding gain over conventional at 1e-5 (rs1): 6.4 dB (rank), 3.4 dB (exact).
+- The simulated ID worst case sits on the bound: noiseless FP 3.9e-6 vs 3.1e-6 (about 40 hits
+  vs 31 expected, one realization shared by all SNRs).
+- Coding gain over conventional at 1e-5: 6.4 dB (rank), 3.4 dB (exact).
 
 ## Runs (Spartan, from `~/Git/ID_RS_code`)
 
