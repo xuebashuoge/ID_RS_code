@@ -3,8 +3,12 @@ function result=bl_noisy(task,out)
 % rate-1/3 LDPC frame (G=360 tags of nt=60 bits). Messages and the noise
 % vector are the streams of the paper's BFC campaign, and every scheme in a
 % frame is sent through the same noise vector.
+% task.negatives='adversarial' (ID, RS tagging only) replaces every negative
+% by target XOR bl_adversary(s): its noiseless FP equals the scheme's bound.
 assert(strcmp(task.kind,'noisy') && task.nt==60 && task.G==360);
 schemes=cellstr(task.schemes);
+adversarial=isfield(task,'negatives') && strcmp(task.negatives,'adversarial');
+assert(~adversarial || strcmp(task.family,'id'),'Worst-case negatives are built for ID only');
 d=bl_family(task,task.G); [~,support_bits]=ft_support(d);
 labels=mod((1:d.G)',2)==1;
 enc=ldpcEncoderConfig(dvbs2ldpc(task.ldpc_rate)); dec=ldpcDecoderConfig(enc,'bp');
@@ -13,6 +17,10 @@ payload=d.G*task.nt; assert(payload<=enc.NumInformationBits);
 for k=1:numel(schemes)
     sch{k}=bl_scheme(task.family,schemes{k},task.nt); %#ok<AGROW>
     support{k}=bl_prepare(sch{k},support_bits); %#ok<AGROW>
+    if adversarial
+        worst{k}=xor(support_bits(1,:),bl_adversary(sch{k},d.m)); %#ok<AGROW>
+        assert(~ft_labels(worst{k},d,support_bits(1,:)),'Worst-case message is positive');
+    end
 end
 source=RandStream('Threefry','Seed',task.source_seed);
 noise=RandStream('Threefry','Seed',task.noise_seed);
@@ -34,6 +42,7 @@ for frame=result.frames_done+1:task.frames
     bits=sample_messages(source,d,support_bits,labels);
     for k=1:numel(schemes)
         s=sch{k};
+        if adversarial, bits(~labels,:)=repmat(worst{k},sum(~labels),1); end
         positions=RandStream('Threefry','Seed',task.position_seed+k);
         positions.Substream=global_frame;
         [fields,tagbits]=bl_encode(s,bl_prepare(s,bits),positions);

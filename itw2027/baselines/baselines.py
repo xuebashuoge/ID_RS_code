@@ -47,7 +47,7 @@ FAMILIES = {
 }
 NOISELESS_NT = tuple(range(28, 47, 2))
 NOISY_NT = 60
-SCHEMES = ('rs1', 'rs2', 'prime')
+SCHEMES = ('rs1', 'rs2', 'prime')  # default runs; rs1u is opt-in
 NOISY_SNR_DB = tuple(round(-5.0 + i / 10, 1) for i in range(9))
 # Same message and noise streams as the paper's BFC campaigns (rank: the
 # m=150 task-error campaign; id/exact: the 100k-frame campaign).
@@ -110,13 +110,20 @@ def prime_params(m, S, nt):
                 avg_estimate=S / 2 ** (b - 0.5))
 
 
-def rs1_params(m, S, nt):
-    r = nt // 2
-    K, T = math.ceil(m / r), 2 ** r
+def rs1_params(m, S, nt, split=0):
+    """Ours: seed t = nt/2 - split bits, value r = nt/2 + split bits in GF(2^r).
+
+    split=0 is the paper's even split (rs1). split=1 (rs1u) moves one bit from
+    the seed to the value, the same split as the prime fingerprint (s = nt/2-1
+    offset bits, b = nt/2+1 residue bits): the average FP halves and the bound
+    doubles, since the evaluation points are only the first 2^t field elements.
+    """
+    r, t = nt // 2 + split, nt // 2 - split
+    K, T = math.ceil(m / r), 2 ** t
     assert K <= T
-    return dict(scheme='rs1', nt=nt, r=r, T=T, K=K, pad=r * K - m,
-                poly=irreducible_poly(r),
-                evaluation_points='u-1 as a polynomial-basis field element (T=q: whole field)',
+    return dict(scheme='rs1' if split == 0 else 'rs1u', nt=nt, r=r, t=t, T=T, K=K,
+                pad=r * K - m, poly=irreducible_poly(r),
+                evaluation_points=f'u-1 as a polynomial-basis element of GF(2^{r}), u <= 2^{t}',
                 bound=min(1.0, S * (K - 1) / T),
                 adversarial_id=(K - 1) / T if S == 1 else None,
                 avg_estimate=S / 2 ** r)
@@ -210,12 +217,12 @@ def design(_args):
     params = {}
     for family, f in FAMILIES.items():
         for nt in NOISELESS_NT + (NOISY_NT,):
-            for p in (rs1_params(f['m'], f['S'], nt), rs2_params(f['m'], f['S'], nt),
-                      prime_params(f['m'], f['S'], nt)):
+            for p in (rs1_params(f['m'], f['S'], nt), rs1_params(f['m'], f['S'], nt, split=1),
+                      rs2_params(f['m'], f['S'], nt), prime_params(f['m'], f['S'], nt)):
                 params[f"{family}_{p['scheme']}_{nt}"] = dict(p, family=family, **f)
                 print(f"{family:5s} nt={nt} {p['scheme']:5s} bound={p['bound']:.3g} "
                       + ' '.join(f'{k}={p[k]}' for k in
-                                 ('r', 'r1', 't1', 'k1', 'r2', 't2', 'K2', 'b', 's', 'num_primes', 'k_max')
+                                 ('r', 't', 'r1', 't1', 'k1', 'r2', 't2', 'K2', 'b', 's', 'num_primes', 'k_max')
                                  if k in p))
     save_json(PARAMS, params)
     print(f'Wrote {PARAMS}')
@@ -260,32 +267,42 @@ def noiseless(args):
 
 
 def noisy(args):
+    """Average-error tasks (random negatives) for args.schemes, plus ID tasks whose
+    negatives are the worst-case messages of each scheme in args.adversarial_schemes."""
     out = args.out.resolve()
     _fresh(out)
+    groups = [(family, list(args.schemes), 'random') for family in args.families]
+    if args.adversarial_schemes:
+        groups.append(('id', list(args.adversarial_schemes), 'adversarial'))
     tasks = []
-    for family in args.families:
+    for family, schemes, negatives in groups:
         shard = args.id_shard_frames if family == 'id' else args.shard_frames
+        tag = '' if negatives == 'random' else '_adv'
         for snr_index, snr in enumerate(NOISY_SNR_DB, 1):
             # Plateau points (FER near one) are resolved by far fewer frames.
             total = args.low_snr_frames if snr <= args.low_snr_max else args.frames
             for first in range(1, total + 1, shard):
                 count = min(shard, total - first + 1)
-                tasks.append(dict(kind='noisy', family=family, schemes=list(args.schemes),
+                tasks.append(dict(kind='noisy', family=family, schemes=schemes,
+                    negatives=negatives,
                     nt=NOISY_NT, G=360, ldpc_rate=1 / 3, frames_per_point=total,
                     frames=count, first_frame=first, snr_db=snr, snr_index=snr_index,
                     position_seed=20261220, runtime_limit=args.runtime_limit,
-                    output=f'noisy/{family}_{snr:+06.2f}_{first:07d}.mat',
+                    output=f'noisy/{family}{tag}_{snr:+06.2f}_{first:07d}.mat',
                     **NOISY_SEEDS[family],
                     **{k: v for k, v in FAMILIES[family].items() if k != 'S'}))
-    tasks.sort(key=lambda t: (t['first_frame'], t['family'], t['snr_db']))
+    tasks.sort(key=lambda t: (t['first_frame'], t['family'], t['negatives'], t['snr_db']))
     save_json(out / 'tasks.json', tasks)
     save_json(out / 'design.json', dict(stage='baseline_noisy', schemes=list(args.schemes),
+        adversarial_id_schemes=list(args.adversarial_schemes),
         families=list(args.families), snr_db=NOISY_SNR_DB, frames_per_point=args.frames,
         low_snr=dict(max_snr_db=args.low_snr_max, frames_per_point=args.low_snr_frames),
         nt=NOISY_NT, G=360, Nb=64800, ldpc_rate=1 / 3, snr_definition='Es/N0',
         pairing=('Messages are the streams of the paper BFC campaigns (id/exact '
                  'also share its noise substreams); every scheme in a frame sees '
-                 'the same noise vector.'),
+                 'the same noise vector. Adversarial ID tasks replace each negative '
+                 'by target XOR d, where the scheme polynomial of d has K-1 roots '
+                 'among the evaluation points, so its noiseless FP equals the bound.'),
         params=str(PARAMS)))
     print(f'{out}: {len(tasks)} noisy tasks, {sum(t["frames"] for t in tasks):,} frames')
 
@@ -333,17 +350,19 @@ def summarize(args):
                 r = _load(out / t['output'])
                 if r['complete']:
                     for scheme, c in zip(np.atleast_1d(r['schemes']), np.atleast_1d(r['counts'])):
-                        g = groups.setdefault((t['family'], str(scheme), t['snr_db']),
+                        key = (t['family'], str(scheme), t.get('negatives', 'random'), t['snr_db'])
+                        g = groups.setdefault(key,
                                               dict(fp=0, fn=0, neg=0, pos=0, fer=0, frames=0, nfp=0))
                         for k_out, k_in in (('fp', 'false_positives'), ('fn', 'false_negatives'),
                                             ('neg', 'negative_trials'), ('pos', 'positive_trials'),
                                             ('fer', 'payload_frame_errors'), ('frames', 'frames'),
                                             ('nfp', 'noiseless_false_positives')):
                             g[k_out] += int(c[k_in])
-        for (family, scheme, snr), g in sorted(groups.items()):
+        for (family, scheme, negatives, snr), g in sorted(groups.items()):
             err = g['fp'] + g['fn']
             n = g['neg'] + g['pos']
-            rows.append(dict(family=family, scheme=scheme, snr_db=snr, frames=g['frames'],
+            rows.append(dict(family=family, scheme=scheme, negatives=negatives,
+                             snr_db=snr, frames=g['frames'],
                              balanced_error=err / n, FP=g['fp'] / g['neg'], FN=g['fn'] / g['pos'],
                              FER=g['fer'] / g['frames'], noiseless_FP=g['nfp'] / g['neg'],
                              errors=err, trials=n))
@@ -487,6 +506,8 @@ def main():
     p.add_argument('--low-snr-max', type=float, default=-4.8)
     p.add_argument('--shard-frames', type=int, default=600)
     p.add_argument('--id-shard-frames', type=int, default=600)
+    p.add_argument('--adversarial-schemes', nargs='*', default=[],
+                   help='also run ID with worst-case negatives for these schemes (rs1, rs1u)')
     p.add_argument('--runtime-limit', type=int, default=3000)
     p.set_defaults(func=noisy)
     for name, func in (('summarize', summarize), ('plot', plot), ('pending', pending)):
