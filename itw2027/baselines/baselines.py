@@ -428,20 +428,29 @@ def _plot_noiseless(rows, out, plt):
     return fig
 
 
+def _crossing(rr, level, key='balanced_error'):
+    """SNR where a falling curve crosses `level`, by log-linear interpolation."""
+    pts = [(float(r['snr_db']), float(r[key])) for r in rr if float(r[key]) > 0]
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        if y0 >= level > y1:
+            return x0 + (math.log(y0) - math.log(level)) / (math.log(y0) - math.log(y1)) * (x1 - x0)
+    return None
+
+
 def _plot_noisy(rows, out, plt, conventional_csv):
-    """Columns: average task error, worst-case task error, conventional."""
+    """Columns: average and worst-case task error; conventional on the same axes."""
     import csv
+    from matplotlib.lines import Line2D
     params = json.loads(PARAMS.read_text())
     conv = []
     if conventional_csv.is_file():
-        conv = [r for r in csv.DictReader(conventional_csv.open())
-                if r['scheme'] == 'conventional' and float(r['balanced_error']) < .5]
-    fig, axes = plt.subplots(3, 3, figsize=(7.2, 5.6), sharey='row',
-                             gridspec_kw=dict(width_ratios=(1.25, 1.25, 1)))
+        conv = [r for r in csv.DictReader(conventional_csv.open()) if r['scheme'] == 'conventional']
+    fig, axes = plt.subplots(3, 2, figsize=(7.0, 6.0), sharey='row')
     series = lambda family, scheme, negatives='random': sorted(
         (r for r in rows if r['family'] == family and r['scheme'] == scheme
          and r.get('negatives', 'random') == negatives), key=lambda r: float(r['snr_db']))
-    for (ax, wax, cax), family in zip(axes, FAMILIES):
+    level = 1e-5
+    for (ax, wax), family in zip(axes, FAMILIES):
         for scheme, (color, marker, label) in STYLE.items():
             rr = series(family, scheme)
             if not rr:
@@ -455,30 +464,42 @@ def _plot_noisy(rows, out, plt, conventional_csv):
             if adv:
                 wax.semilogy([float(r['snr_db']) for r in adv],
                              [max(float(r['balanced_error']), 1e-9) for r in adv],
-                             color=color, marker=marker, ms=3, lw=0, mfc='white')
-        cc = sorted((r for r in conv if r['family'] == family), key=lambda r: float(r['snr_db']))
-        if cc:
-            cax.semilogy([float(r['snr_db']) for r in cc], [float(r['balanced_error']) for r in cc],
-                         color='0.3', marker='D', ms=2.5, lw=1, mfc='white', label='Conventional')
-        else:
-            cax.text(.5, .5, 'conventional infeasible:\n$G m = 3.6\\times10^7$ bits per frame',
-                     transform=cax.transAxes, ha='center', va='center', fontsize=6)
-            cax.tick_params(labelbottom=False, bottom=False)
-        ax.set_title(f'{family}: average', fontsize=8)
+                             color=color, marker=marker, ms=3.5, lw=0, mfc='white')
+        # Conventional: plateau from -5 dB, then its waterfall (FP = 0, so worst = average).
+        cc = sorted((r for r in conv if r['family'] == family and float(r['snr_db']) >= -5
+                     and float(r['balanced_error']) > 0), key=lambda r: float(r['snr_db']))
+        wc_ours = [dict(snr_db=r['snr_db'], balanced_error=(float(r['FN']) + params[
+            f'{family}_rs1_{NOISY_NT}']['bound']) / 2) for r in series(family, 'rs1')]
+        for a, ours_rows in ((ax, series(family, 'rs1')), (wax, wc_ours)):
+            if cc:
+                x = [float(r['snr_db']) for r in cc]
+                y = [float(r['balanced_error']) for r in cc]
+                fall = [i for i, v in enumerate(y) if v < .45]
+                a.semilogy(x, y, color='0.25', lw=1, label='Conventional')
+                a.semilogy([x[i] for i in fall], [y[i] for i in fall], ls='none', color='0.25',
+                           marker='o', ms=2.2, mfc='white')
+            else:
+                a.text(.03, .06, 'conventional infeasible: $G m = 3.6\\times10^7$ bits/frame',
+                       transform=a.transAxes, ha='left', va='bottom', fontsize=6)
+            ours, ref = _crossing(ours_rows, level), _crossing(cc, level) if cc else None
+            if ours is not None and ref is not None:
+                a.annotate('', xy=(ours, level), xytext=(ref, level),
+                           arrowprops=dict(arrowstyle='<->', lw=.7, color='0.2'))
+                a.text((ours + ref) / 2, level * 2.2, f'{ref - ours:.1f} dB', ha='center',
+                       va='bottom', fontsize=6.5)
+        ax.set_title(f'{family}: average over messages', fontsize=8)
         wax.set_title(f'{family}: worst case', fontsize=8)
-        cax.set_title(f'{family}: conventional', fontsize=8)
-        for a in (ax, wax, cax):
+        for a in (ax, wax):
             a.grid(alpha=.3, lw=.4)
         ax.set_ylim(1e-8, 1)
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    h2, l2 = axes[1, 2].get_legend_handles_labels()
-    from matplotlib.lines import Line2D
-    extra = [Line2D([], [], color='.3', ls='--', lw=1, label='(FN + bound)/2'),
-             Line2D([], [], color='.3', marker='o', mfc='white', lw=0, label='simulated, worst-case negatives')]
-    fig.legend(handles + h2 + extra, labels + l2 + [e.get_label() for e in extra],
+    handles, labels = axes[1, 0].get_legend_handles_labels()
+    extra = [Line2D([], [], color='.3', ls='--', lw=1, label='(FN + FP bound)/2'),
+             Line2D([], [], color='.3', marker='o', mfc='white', lw=0,
+                    label='simulated, worst-case negatives')]
+    fig.legend(handles + extra, labels + [e.get_label() for e in extra],
                loc='upper center', ncol=3, fontsize=6, frameon=False)
     for a in axes[-1]:
-        a.set_xlabel('SNR (dB)')
+        a.set_xlabel('SNR $E_s/N_0$ (dB)')
     fig.supylabel('Task error (balanced)', fontsize=8)
     fig.tight_layout(rect=(0, 0, 1, 0.92))
     return fig
