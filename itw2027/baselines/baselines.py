@@ -434,8 +434,7 @@ def _crossing(rr, level, key='balanced_error'):
 FAMILY_COLORS = {'id': '#0072B2', 'rank': '#D55E00', 'exact': '#009E73'}
 FAMILY_LABELS = {'id': r'ID ($m=10^5$)', 'rank': 'Rank\n' + r'($m=150$)',
                  'exact': 'Exact weight\n' + r'($m=100$)'}
-BASELINE_STYLE = {'prime': ('0.35', '^', 'Prime fingerprint [17],[18]'),
-                  'rs2': ('0.65', 'D', 'Two-layer RS [22],[23]')}
+BASELINE_STYLE = {'prime': ('0.35', '^', 'Hash'), 'rs2': ('0.65', 'D', 'Two-layer RS')}
 
 
 def _clean_axis(ax):
@@ -467,6 +466,7 @@ def _plot_noisy(rows, out, plt, conventional_csv):
     line = dict(lw=.8, ms=1.9, markeredgewidth=.6)
 
     fig = plt.figure(figsize=(3.5, 2.1))
+    id_axes = []
     outer = fig.add_gridspec(1, 2, wspace=.12)
     for col, panel in enumerate(('(a) Average', '(b) Worst case')):
         grid = outer[0, col].subgridspec(3, 2, width_ratios=[1.35, 1.], hspace=.32, wspace=.09)
@@ -488,11 +488,6 @@ def _plot_noisy(rows, out, plt, conventional_csv):
                 c, marker, _ = BASELINE_STYLE.get(scheme, (color, 'o', ''))
                 ax.semilogy([float(r['snr_db']) for r in rr], [max(v, 1e-9) for v in y],
                             color=c, marker=marker, mfc=c, mec=c, **line)
-            adv = series(family, 'rs1', 'adversarial')
-            if col == 1 and adv:
-                ax.semilogy([float(r['snr_db']) for r in adv],
-                            [float(r['balanced_error']) for r in adv], ls='none', marker='o',
-                            ms=3.2, mfc='none', mec='k', markeredgewidth=.5)
             ax.text(.025, .06, FAMILY_LABELS[family], transform=ax.transAxes, color=color,
                     fontsize=5.1, ha='left', va='bottom')
             if rax is not None:
@@ -510,6 +505,7 @@ def _plot_noisy(rows, out, plt, conventional_csv):
                 ax.tick_params(labelleft=False)
             if rax is None:
                 ax.set_xticks([-5., -4.75, -4.5, -4.25])
+                id_axes.append(ax)
                 continue
             ax.set_xticks([-5., -4.7, -4.4, -4.1])
             rax.set(ylim=ylim, xlim=high[family])
@@ -541,12 +537,11 @@ def _plot_noisy(rows, out, plt, conventional_csv):
     handles += [Line2D([], [], color=c, marker=mk, label=lab, **line)
                 for c, mk, lab in (BASELINE_STYLE['prime'], BASELINE_STYLE['rs2'])]
     handles += [Line2D([], [], color='.25', ls='--', marker='s', mfc='white', label='Conventional',
-                       **line),
-                Line2D([], [], ls='none', marker='o', ms=3.2, mfc='none', mec='k',
-                       markeredgewidth=.5, label='Ours, simulated worst case')]
-    fig.legend(handles=handles, loc='upper center', bbox_to_anchor=(.53, 1.03), ncol=5,
-               frameon=False, fontsize=4.1, handlelength=1.6, columnspacing=.6,
-               handletextpad=.25, borderaxespad=0)
+                       **line)]
+    for ax, part in zip(id_axes, (handles[:2], handles[2:])):  # empty upper-right corners
+        ax.legend(handles=part, loc='upper right', bbox_to_anchor=(1.01, 1.04),
+                  frameon=False, fontsize=4.1, handlelength=1.6, handletextpad=.25,
+                  labelspacing=.1, borderaxespad=0)
     fig.text(.005, .48, 'Task error', rotation=90, ha='center', va='center', fontsize=6)
     fig.subplots_adjust(left=.085, right=.985, bottom=.16, top=.87)
     return fig
