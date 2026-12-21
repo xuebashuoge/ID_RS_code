@@ -488,7 +488,7 @@ def _plot_noisy(rows, out, plt, conventional_csv):
                 c, marker, _ = BASELINE_STYLE.get(scheme, (color, 'o', ''))
                 ax.semilogy([float(r['snr_db']) for r in rr], [max(v, 1e-9) for v in y],
                             color=c, marker=marker, mfc=c, mec=c, **line)
-            ax.text(.025, .06, FAMILY_LABELS[family], transform=ax.transAxes, color=color,
+            ax.text(.025, .02, FAMILY_LABELS[family], transform=ax.transAxes, color=color,
                     fontsize=5.1, ha='left', va='bottom')
             if rax is not None:
                 # Conventional (FP = 0, so worst case = average): plateau on the left
@@ -538,10 +538,10 @@ def _plot_noisy(rows, out, plt, conventional_csv):
                 for c, mk, lab in (BASELINE_STYLE['prime'], BASELINE_STYLE['rs2'])]
     handles += [Line2D([], [], color='.25', ls='--', marker='s', mfc='white', label='Conventional',
                        **line)]
-    for ax, part in zip(id_axes, (handles[:2], handles[2:])):  # empty upper-right corners
-        ax.legend(handles=part, loc='upper right', bbox_to_anchor=(1.01, 1.04),
-                  frameon=False, fontsize=4.1, handlelength=1.6, handletextpad=.25,
-                  labelspacing=.1, borderaxespad=0)
+    # In the empty region of (a)'s ID axis, below the waterfall and above the family label.
+    id_axes[0].legend(handles=handles, loc='upper left', bbox_to_anchor=(.015, .74), ncol=2,
+                      frameon=False, fontsize=4.1, handlelength=1.1, handletextpad=.25,
+                      columnspacing=.5, labelspacing=0, borderaxespad=0)
     fig.text(.005, .48, 'Task error', rotation=90, ha='center', va='center', fontsize=6)
     fig.subplots_adjust(left=.085, right=.985, bottom=.16, top=.87)
     return fig
